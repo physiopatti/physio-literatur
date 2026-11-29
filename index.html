@@ -324,7 +324,7 @@ const settings = Object.assign({mode: 'demo', apiKey: '', userID: '', username: 
 const saveSettings = () => LS.set('settings', settings);
 
 const S = {collections: [], items: [], atts: [], notes: []};
-const ui = {chats: {}, b64: {}, tab: 'lib', view: 'unread', coll: null, filt: 'all', sel: null, q: '', sort: 'added', open: LS.get('open', null) || {}, pdf: {}, noteKey: null, newNote: false, reqOpen: false, reqLang: 'en', oaFind: null,
+const ui = {chats: {}, b64: {}, txt: {}, tab: 'lib', view: 'unread', coll: null, filt: 'all', sel: null, q: '', sort: 'added', open: LS.get('open', null) || {}, pdf: {}, noteKey: null, newNote: false, reqOpen: false, reqLang: 'en', oaFind: null,
   disc: {src: 'pubmed', q: '', results: [], loading: false, title: '', err: '', target: null}};
 
 function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = 'toast', err ? 6000 : 2600); }
@@ -569,6 +569,7 @@ const Z = {
   async pdfUrl(a) {
     if (ui.pdf[a.key]) return ui.pdf[a.key];
     if (a.linkMode === 'linked_file') throw new Error('Dieses PDF ist in Zotero nur als verknüpfte Datei auf deinem Computer gespeichert, nicht im Zotero-Online-Speicher.');
+    if (ui.fileBlocked) throw new Error('Der Zotero-Dateispeicher erlaubt keinen Download in diese Webseite.');
     const base = this.base() + '/items/' + a.key + '/file', k = encodeURIComponent(settings.apiKey);
     const tries = [
       () => fetch(base + '?key=' + k),
@@ -586,6 +587,7 @@ const Z = {
         ui.pdf[a.key] = URL.createObjectURL(new Blob([b], {type: 'application/pdf'})); return ui.pdf[a.key];
       } catch (e) { if (!why) why = 'Der Browser blockiert den Download aus dem Zotero-Speicher.'; }
     }
+    if (why === 'Der Browser blockiert den Download aus dem Zotero-Speicher.') { ui.fileBlocked = true; why = 'Der Zotero-Dateispeicher erlaubt keinen Download in diese Webseite.'; }
     throw new Error(why || 'Das PDF konnte nicht geladen werden.');
   }
 };
@@ -786,6 +788,28 @@ function drawMap() {
   mapRO = new ResizeObserver(draw); mapRO.observe(fig); draw();
 }
 
+/* ---------- Volltext von Europe PMC (frei zugängliche Studien; im Live-Test aus dem Browser abrufbar) ---------- */
+async function epmcFullText(i) {
+  let pmcid = '';
+  const q = i.doi ? 'DOI:"' + i.doi + '"' : (i.title ? 'TITLE:"' + i.title.replace(/"/g, '') + '"' : '');
+  if (!q) return '';
+  const s = await getJSON('https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=lite&pageSize=2&query=' + encodeURIComponent(q));
+  const hit = ((s.resultList || {}).result || []).find(r => r.pmcid && r.isOpenAccess === 'Y') || ((s.resultList || {}).result || []).find(r => r.pmcid);
+  if (!hit) return ''; pmcid = hit.pmcid;
+  let r; try { r = await fetch('https://www.ebi.ac.uk/europepmc/webservices/rest/' + pmcid + '/fullTextXML'); } catch (e) { return ''; }
+  if (!r.ok) return '';
+  const x = new DOMParser().parseFromString(await r.text(), 'text/xml'), out = [];
+  const txt = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  out.push(txt(x.querySelector('article-title')));
+  const ab = x.querySelector('abstract'); if (ab) out.push('ABSTRACT\n' + [...ab.querySelectorAll('p')].map(txt).join('\n'));
+  const walk = (sec, depth) => { const t = sec.querySelector(':scope > title'); if (t) out.push('\n' + '#'.repeat(Math.min(depth, 3)) + ' ' + txt(t));
+    [...sec.children].forEach(ch => { if (ch.tagName === 'p') out.push(txt(ch)); else if (ch.tagName === 'sec') walk(ch, depth + 1); else if (ch.tagName === 'table-wrap' || ch.tagName === 'fig') out.push('[' + (ch.tagName === 'fig' ? 'Abbildung' : 'Tabelle') + '] ' + txt(ch.querySelector('label')) + ' ' + txt(ch.querySelector('caption')) + (ch.tagName === 'table-wrap' ? '\n' + [...ch.querySelectorAll('tr')].map(tr => [...tr.children].map(txt).join(' | ')).join('\n') : '')); }); };
+  const body = x.querySelector('body'); if (!body) return '';
+  [...body.children].forEach(ch => { if (ch.tagName === 'sec') walk(ch, 1); else if (ch.tagName === 'p') out.push(txt(ch)); });
+  const text = out.filter(Boolean).join('\n').slice(0, 400000);
+  return text.length > 2000 ? text : '';
+}
+
 /* ---------- KI (Claude) ---------- */
 const AI = {
   async ask(content, max = 2000) {
@@ -814,10 +838,16 @@ const AI = {
     for (const pdf of pdfsOf(i).slice().reverse()) {
       if (!ui.b64[pdf.key]) { try { const u = await store().pdfUrl(pdf); if (u) { const buf = await (await fetch(u)).arrayBuffer(); if (buf.byteLength < 30e6) ui.b64[pdf.key] = b64(buf); else reason = 'Das PDF ist größer als 30 MB.'; } else reason = 'Im Demo-Modus gibt es kein echtes PDF.'; } catch (e) { reason = e.message; } }
       if (ui.b64[pdf.key]) return pdfDoc(ui.b64[pdf.key]); }
+    const textDoc = (kind, data, label) => ({kind, reason, block: {type: 'document', source: {type: 'text', media_type: 'text/plain', data}, title: i.title + ' (' + label + ')'}});
+    if (ui.txt['z:' + i.key]) return textDoc('ztext', ui.txt['z:' + i.key], 'Volltext aus Zotero');
+    if (ui.txt['e:' + i.key]) return textDoc('epmc', ui.txt['e:' + i.key], 'Volltext von Europe PMC');
+    if (settings.mode === 'zotero') for (const pdf of pdfsOf(i)) { try { const r = await Z.req('GET', '/items/' + pdf.key + '/fulltext'); if (r && r.content && r.content.length > 1500) { ui.txt['z:' + i.key] = r.content.slice(0, 400000); return textDoc('ztext', ui.txt['z:' + i.key], 'Volltext aus Zotero'); } } catch (e) {} }
+    try { const t = await epmcFullText(i); if (t) { ui.txt['e:' + i.key] = t; return textDoc('epmc', t, 'Volltext von Europe PMC'); } } catch (e) {}
     if (i.abstract) return {kind: 'abstract', reason, block: {type: 'document', source: {type: 'text', media_type: 'text/plain', data: i.abstract}, title: i.title + ' (nur Abstract)'}};
     throw new Error((reason ? 'PDF nicht ladbar: ' + reason + ' ' : '') + 'Wähle das PDF unten direkt für die Fragen aus – oder es braucht zumindest ein Abstract.');
   },
   async askPaper(i, history, question) {
+    // (Grundlagen der Antwort: PDF, Zotero-Volltext, Europe-PMC-Volltext oder Abstract)
     const src = await this.source(i);
     const system = `Du beantwortest Fragen eines Physiotherapeuten zu genau EINER Studie, die als Dokument beigefügt ist${src.kind === 'abstract' ? ' (nur das Abstract liegt vor)' : ''}.
 Regeln: Antworte ausschließlich mit dem, was in diesem Dokument steht – kein Allgemeinwissen, keine anderen Studien. Steht etwas nicht im Dokument, sag klar „Dazu steht nichts im Paper“ (bzw. „im Abstract“). Nenne Zahlen genau so, wie sie im Dokument stehen. Antworte auf Deutsch, knapp und sachlich, ohne Einleitung.`;
@@ -1020,7 +1050,7 @@ function renderDetail() {
 }
 const CHAT_EX = ['Wie war die Intervention genau dosiert?', 'Wer wurde eingeschlossen, wie viele Teilnehmende?', 'Was sind die Hauptergebnisse mit Zahlen?', 'Welche Schwächen nennen die Autoren?'];
 function chatHTML(i) {
-  const c = ui.chats[i.key] || (ui.chats[i.key] = {msgs: [], busy: false}), local = !!ui.b64['local:' + i.key], basis = local ? 'das von dir ausgewählte PDF' : c.basis === 'abstract' ? 'nur das Abstract' + (hasPdf(i) ? ' – das PDF ließ sich nicht laden' + (c.reason ? ': ' + c.reason : '') : '') : c.basis === 'pdf' || hasPdf(i) ? 'das PDF' : i.abstract ? 'nur das Abstract (kein PDF vorhanden)' : '';
+  const c = ui.chats[i.key] || (ui.chats[i.key] = {msgs: [], busy: false}), local = !!ui.b64['local:' + i.key], basis = local ? 'das von dir ausgewählte PDF' : c.basis === 'ztext' ? 'der Volltext des PDFs aus Zotero (ohne Seitenzahlen)' : c.basis === 'epmc' ? 'der Volltext von Europe PMC (frei zugängliche Fassung, ohne Seitenzahlen)' : c.basis === 'abstract' ? 'nur das Abstract' + (hasPdf(i) ? ' – das PDF ließ sich nicht laden' + (c.reason ? ': ' + c.reason : '') : '') : c.basis === 'pdf' || hasPdf(i) ? 'das PDF' : i.abstract ? 'nur das Abstract (kein PDF vorhanden)' : '';
   const pick = `<label class="sm" style="cursor:pointer;color:var(--acc);text-decoration:underline">${local ? 'anderes PDF wählen' : 'PDF für die Fragen auswählen'}<input type="file" accept="application/pdf,.pdf" data-askpdf="${esc(i.key)}" style="display:none"></label>`;
   if (!basis) return `<p class="meta">Dafür braucht das Paper ein PDF oder ein Abstract. ${pick}</p>`;
   const bubble = m => m.role === 'user' ? `<div style="margin:10px 0 4px;text-align:right"><span style="display:inline-block;background:var(--accs);color:var(--ink);border-radius:12px 12px 2px 12px;padding:7px 12px;max-width:85%;text-align:left">${esc(m.text)}</span></div>`
@@ -1184,7 +1214,9 @@ document.addEventListener('click', async e => {
   if (ds.openpdf) { const a = S.atts.find(x => x.key === ds.openpdf); if (!a) return;
     if (settings.mode === 'demo' && !ui.pdf[a.key]) { toast('Im Demo-Modus gibt es keine echten PDFs. Zieh testweise ein eigenes PDF in einen Eintrag.'); return; }
     const w = window.open('', '_blank');
-    run(async () => { const u = await store().pdfUrl(a); if (w) w.location = u; else { const l = document.createElement('a'); l.href = u; l.target = '_blank'; l.click(); } }, () => {}); return; }
+    const web = settings.username ? 'https://www.zotero.org/' + encodeURIComponent(settings.username) + '/items/' + a.key : 'https://www.zotero.org/mylibrary/items/' + a.key;
+    run(async () => { let u; try { u = await store().pdfUrl(a); } catch (e) { if (settings.mode !== 'zotero') throw e; u = web; toast('Öffne das PDF in der Zotero-Webansicht (dort einmal angemeldet sein).'); }
+      if (w) w.location = u; else { const l = document.createElement('a'); l.href = u; l.target = '_blank'; l.click(); } }, () => {}); return; }
   if (ds.autoatt && it) { const u = (ui.oaFind && ui.oaFind.key === it.key && ui.oaFind.url) || oaLink(it);
     run(async () => { if (await autoAttach(it, u)) toast('PDF angehängt – das Paper steht jetzt in „Ungelesen“'); else toast('Alle freien Quellen blockieren das Laden aus dem Browser. Am einfachsten: in der Zotero-App Rechtsklick → „Volltext finden“. Oder PDF öffnen, speichern und ins Feld ziehen.', true); }); return; }
   if (ds.delitem && it) { delItem(it); return; }
