@@ -282,6 +282,7 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
     <textarea id="sCode" rows="3" style="display:none;margin-top:8px;font-size:13px" aria-label="Einstellungs-Code"></textarea>
     <div class="btns" id="sImpRow" style="display:none;margin-top:6px"><button id="sImpGo" class="primary" type="button">Einstellungen übernehmen</button><span id="sImpRes" style="font-size:13.5px"></span></div>
   </div>
+  <p class="meta" id="sVer" style="margin:4px 0 10px;font-size:12.5px"></p>
   <div class="btns" style="justify-content:space-between">
     <span class="btns"><button id="sTree" class="ghost">Startstruktur in Zotero anlegen</button><button id="sReset" class="ghost danger">Demo zurücksetzen</button></span>
     <span class="btns"><button id="sCancel">Abbrechen</button><button id="sSave" class="primary">Speichern</button></span>
@@ -1427,6 +1428,7 @@ function openSettings() {
   $('#sTr').value = settings.tagRead; $('#sTq').value = settings.tagReq; $('#sDays').value = settings.remindDays;
   $('#sTestRes').textContent = settings.userID && settings.mode === 'zotero' ? 'Verbunden als ' + (settings.username || settings.userID) : '';
   $('#zBox').style.display = settings.mode === 'zotero' ? '' : 'none'; $('#sTree').style.display = settings.mode === 'zotero' ? '' : 'none'; $('#sReset').style.display = settings.mode === 'demo' ? '' : 'none';
+  $('#sVer').textContent = 'Version ' + APP_VERSION + ' · aktualisiert sich automatisch';
   $('#setOv').classList.add('show'); $('#sMode').focus();
 }
 $('#setBtn').onclick = openSettings;
@@ -1536,6 +1538,22 @@ async function boot() {
   bootDone();
 }
 window.addEventListener('beforeunload', flushNote);
+/* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
+const APP_VERSION = '2026-11-29.15';
+let lastCheck = 0;
+function checkUpdate() {
+  if (!/^https?:/.test(location.protocol) || location.hash === '#import' || Date.now() - lastCheck < 120000) return;
+  lastCheck = Date.now();
+  fetch(location.origin + location.pathname, {cache: 'reload'}).then(r => r.ok ? r.text() : '').then(t => {
+    const m = t.match(/const APP_VERSION = '([^']+)'/); if (!m || m[1] === APP_VERSION) return;
+    try { if (sessionStorage.getItem('pl_upd') === m[1]) return; sessionStorage.setItem('pl_upd', m[1]); } catch (e) {}
+    const busyNow = document.activeElement && (document.activeElement.isContentEditable || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) || document.querySelector('.ov.show');
+    if (busyNow) { toast('Neue Version verfügbar – wird beim nächsten Öffnen geladen'); try { sessionStorage.removeItem('pl_upd'); } catch (e) {} lastCheck = Date.now(); return; }
+    flushNote(); toast('Neue Version wird geladen …'); setTimeout(() => location.reload(), 700);
+  }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+setTimeout(checkUpdate, 1500);
 boot();
 }
 </script>
