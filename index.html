@@ -691,6 +691,45 @@ async function buildMap(collKey) {
   });
   return {nodes, edges, y0, y1, coll: collKey};
 }
+/* Zitations-Netz um EIN Paper (wie Connected Papers): links zitierte Literatur, rechts zitierende Arbeiten */
+async function buildPaperMap(doi) {
+  const sel = 'id,doi,display_name,publication_year,publication_date,referenced_works,cited_by_count,authorships,primary_location,abstract_inverted_index,open_access', q = Disc.oaQ();
+  const w = await getJSON('https://api.openalex.org/works/doi:' + doi + '?select=' + sel + q);
+  const cid = wid(w.id), refIds = (w.referenced_works || []).map(wid);
+  let refs = [];
+  for (let i = 0; i < Math.min(refIds.length, 150); i += 50) { const r = await getJSON('https://api.openalex.org/works?per_page=50&select=' + sel + '&filter=openalex:' + refIds.slice(i, i + 50).join('|') + q); refs = refs.concat(r.results || []); }
+  refs.sort((a, b) => (b.cited_by_count || 0) - (a.cited_by_count || 0)); refs = refs.slice(0, 50);
+  const c = await getJSON('https://api.openalex.org/works?per_page=50&sort=cited_by_count:desc&select=' + sel + '&filter=cites:' + cid + q);
+  const cites = (c.results || []).filter(x => wid(x.id) !== cid);
+  if (!refs.length && !cites.length) throw new Error('OpenAlex kennt zu diesem Paper weder Literaturliste noch zitierende Arbeiten.');
+  const nodes = [{id: cid, kind: 'center', w}], seen = new Set([cid]);
+  refs.forEach(x => { const k = wid(x.id); if (!seen.has(k)) { seen.add(k); nodes.push({id: k, kind: 'ref', w: x}); } });
+  cites.forEach(x => { const k = wid(x.id); if (!seen.has(k)) { seen.add(k); nodes.push({id: k, kind: 'cite', w: x}); } });
+  const edges = [];
+  nodes.forEach(n => (n.w.referenced_works || []).forEach(u => { const t = wid(u); if (seen.has(t) && t !== n.id) edges.push([n.id, t]); }));
+  nodes.forEach(n => { n.r = Disc.mapOA(n.w); n.year = n.w.publication_year || 2000; n.cited = n.w.cited_by_count || 0; n.lib = inLib(n.r); });
+  // Kräfte-Layout: Mitte fest, Literatur nach links, zitierende Arbeiten nach rechts, verbundene Papers rücken zusammen
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const anchor = {center: 0.5, ref: 0.24, cite: 0.76};
+  nodes.forEach(n => { n.x = n.kind === 'center' ? 0.5 : anchor[n.kind] + (rnd() - 0.5) * 0.3; n.y = n.kind === 'center' ? 0.5 : 0.1 + rnd() * 0.8; n.vx = 0; n.vy = 0; });
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  for (let it = 0; it < 260; it++) {
+    const t = 1 - it / 260;
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+      const A = nodes[i], B = nodes[j]; let dx = B.x - A.x, dy = B.y - A.y, d2 = dx * dx + dy * dy + 1e-4; if (d2 > 0.09) continue;
+      const f = 0.00012 / d2; dx *= f; dy *= f; A.vx -= dx; A.vy -= dy; B.vx += dx; B.vy += dy;
+    }
+    for (const [a, b] of edges) { const A = byId[a], B = byId[b], dx = B.x - A.x, dy = B.y - A.y, d = Math.sqrt(dx * dx + dy * dy) + 1e-6, f = (d - 0.14) * 0.02; A.vx += dx / d * f; A.vy += dy / d * f; B.vx -= dx / d * f; B.vy -= dy / d * f; }
+    nodes.forEach(n => { if (n.kind === 'center') { n.x = 0.5; n.y = 0.5; n.vx = n.vy = 0; return; }
+      n.vx += (anchor[n.kind] - n.x) * 0.01; n.vy += (0.5 - n.y) * 0.002;
+      n.x = Math.min(0.96, Math.max(0.04, n.x + Math.max(-0.03, Math.min(0.03, n.vx)) * t)); n.y = Math.min(0.94, Math.max(0.06, n.y + Math.max(-0.03, Math.min(0.03, n.vy)) * t)); n.vx *= 0.6; n.vy *= 0.6; });
+  }
+  // auf die ganze Fläche ziehen: jede Seite für sich, Mitte bleibt in der Mitte
+  const others = nodes.filter(n => n.kind !== 'center');
+  const dl = Math.max(0.01, ...others.filter(n => n.x < 0.5).map(n => 0.5 - n.x)), dr = Math.max(0.01, ...others.filter(n => n.x >= 0.5).map(n => n.x - 0.5)), dy = Math.max(0.01, ...others.map(n => Math.abs(n.y - 0.5)));
+  others.forEach(n => { n.x = 0.5 + (n.x - 0.5) * 0.44 / (n.x < 0.5 ? dl : dr); n.y = 0.5 + (n.y - 0.5) * 0.43 / dy; });
+  return {mode: 'paper', nodes, edges, center: cid, refTotal: refIds.length, citeTotal: w.cited_by_count || cites.length};
+}
 let mapRO = null;
 function drawMap() {
   const fig = $('#mapFig'), m = ui.disc.map; if (!fig || !m) return;
@@ -698,12 +737,13 @@ function drawMap() {
   const draw = () => {
     const W = fig.clientWidth, H = fig.clientHeight, padB = 28, byId = Object.fromEntries(m.nodes.map(n => [n.id, n]));
     const X = n => n.x * W, Y = n => n.y * (H - padB), R = n => Math.min(16, 5 + 2.6 * Math.log10(n.cited + 1));
-    const col = {lib: 'var(--acc)', ref: 'var(--muted)', cite: 'var(--ok)'};
-    const span = m.y1 - m.y0, step = span > 30 ? 10 : span > 12 ? 5 : span > 5 ? 2 : 1, ticks = [];
-    for (let y = Math.ceil(m.y0 / step) * step; y <= m.y1; y += step) ticks.push(y);
+    const col = {lib: 'var(--acc)', center: 'var(--acc)', ref: 'var(--muted)', cite: 'var(--ok)'}, P = m.mode === 'paper';
+    const span = P ? 1 : m.y1 - m.y0, step = span > 30 ? 10 : span > 12 ? 5 : span > 5 ? 2 : 1, ticks = [];
+    if (!P) for (let y = Math.ceil(m.y0 / step) * step; y <= m.y1; y += step) ticks.push(y);
     const tx = y => (0.06 + 0.88 * (y - m.y0) / Math.max(1, span)) * W;
     const placed = [], labels = [];
-    m.nodes.filter(n => n.kind === 'lib' || n.id === ui.disc.mapSel).forEach(n => {
+    const top = P ? new Set(m.nodes.filter(n => n.kind !== 'center').sort((a, b) => b.cited - a.cited).slice(0, 12).map(n => n.id)) : new Set();
+    m.nodes.filter(n => n.kind === 'lib' || n.kind === 'center' || n.id === ui.disc.mapSel).concat(m.nodes.filter(n => top.has(n.id) && n.id !== ui.disc.mapSel)).forEach(n => {
       const t = (n.r.creators[0] ? n.r.creators[0].lastName : '') + ' ' + n.year, w = t.length * 6.6, x = X(n) + R(n) + 4, y = Y(n) + 4;
       const box = [x, y - 11, x + w, y + 3];
       if (x + w > W - 4 || W < 520) return;
@@ -713,7 +753,7 @@ function drawMap() {
     fig.querySelector('svg').innerHTML =
       ticks.map(y => `<line x1="${tx(y)}" x2="${tx(y)}" y1="0" y2="${H - padB}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${tx(y)}" y="${H - 9}" font-size="12" fill="var(--muted)" text-anchor="middle">${y}</text>`).join('') +
       m.edges.map(([a, b]) => { const A = byId[a], B = byId[b]; const hi = ui.disc.mapSel && (a === ui.disc.mapSel || b === ui.disc.mapSel); const mx = (X(A) + X(B)) / 2, my = (Y(A) + Y(B)) / 2 - Math.min(60, Math.abs(X(A) - X(B)) * 0.15); return `<path d="M${X(A)},${Y(A)} Q${mx},${my} ${X(B)},${Y(B)}" fill="none" stroke="${hi ? 'var(--acc)' : 'light-dark(#d5d3cc,#38403f)'}" stroke-width="${hi ? 1.8 : 1}"/>`; }).join('') +
-      m.nodes.map(n => `<g class="nd" data-mnode="${esc(n.id)}"><title>${esc(n.r.title)} (${n.year})</title><circle cx="${X(n)}" cy="${Y(n)}" r="${R(n) + 6}" fill="transparent"/><circle cx="${X(n)}" cy="${Y(n)}" r="${R(n)}" fill="${n.kind === 'lib' ? col.lib : 'var(--bg)'}" stroke="${col[n.kind]}" stroke-width="${n.id === ui.disc.mapSel ? 3.5 : 2}"/></g>`).join('') +
+      m.nodes.map(n => `<g class="nd" data-mnode="${esc(n.id)}"><title>${esc(n.r.title)} (${n.year})</title><circle cx="${X(n)}" cy="${Y(n)}" r="${R(n) + 6}" fill="transparent"/><circle cx="${X(n)}" cy="${Y(n)}" r="${R(n) + (n.kind === 'center' ? 4 : 0)}" fill="${n.kind === 'lib' || n.kind === 'center' ? col.lib : n.lib ? col[n.kind] : 'var(--bg)'}" stroke="${col[n.kind]}" stroke-width="${n.id === ui.disc.mapSel ? 3.5 : 2}"/></g>`).join('') +
       labels.join('');
   };
   mapRO = new ResizeObserver(draw); mapRO.observe(fig); draw();
@@ -910,7 +950,7 @@ function renderDetail() {
       <div class="ed" id="ed" contenteditable="true" data-ph="Deine Notizen zu diesem Paper … wird automatisch gespeichert.">${cur ? clean(cur.html) : ''}</div>
     </div>
     <div class="sec"><h4>Weiterlesen</h4><div class="btns">
-      <button data-rel="related" ${i.doi ? '' : 'disabled'}>Ähnliche Arbeiten</button><button data-rel="cited" ${i.doi ? '' : 'disabled'}>Wer zitiert das?</button><button data-tldr ${i.doi ? '' : 'disabled'}>Kurzfassung in einem Satz</button></div>
+      <button data-rel="related" ${i.doi ? '' : 'disabled'}>Ähnliche Arbeiten</button><button data-rel="cited" ${i.doi ? '' : 'disabled'}>Wer zitiert das?</button><button data-tldr ${i.doi ? '' : 'disabled'}>Kurzfassung in einem Satz</button><button class="primary" data-pmap="${esc(i.doi)}" ${i.doi ? '' : 'disabled'}>Zitations-Netz</button></div>
       <div class="btns" style="margin-top:10px"><a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(i.title)}" target="_blank" rel="noopener">In PubMed suchen</a><a href="https://inciteful.xyz/" target="_blank" rel="noopener">Inciteful</a><a href="https://pedro.org.au/" target="_blank" rel="noopener">PEDro</a></div>
       ${ui.tldr && ui.tldr.key === i.key ? `<div class="box"><p>${esc(ui.tldr.text || 'Semantic Scholar hat für dieses Paper keine Kurzfassung.')}</p>${ui.tldr.text ? '<p class="meta">KI-Kurzfassung von Semantic Scholar, auf Englisch</p>' : ''}</div>` : ''}
       ${i.doi ? '' : '<p class="meta" style="margin-top:8px">Ähnliche Arbeiten und Kurzfassung brauchen eine DOI im Eintrag.</p>'}</div>
@@ -952,6 +992,16 @@ function discHTML() {
 }
 function mapHTML() {
   const d = ui.disc, m = d.map, sel = m.nodes.find(n => n.id === d.mapSel);
+  if (m.mode === 'paper') {
+    const nR = m.nodes.filter(n => n.kind === 'ref').length, nC = m.nodes.filter(n => n.kind === 'cite').length;
+    const lst = kind => m.nodes.filter(n => n.kind === kind).map(n => resHTML(n.r, d.results.indexOf(n.r))).join('') || '<p class="meta">Keine gefunden.</p>';
+    const selBox = sel ? `<div class="box">${resHTML(sel.r, d.results.indexOf(sel.r))}${sel.r.doi && sel.kind !== 'center' ? `<div class="btns" style="margin-top:8px"><button class="sm" data-pmap="${esc(sel.r.doi)}">Netz um dieses Paper zeigen</button></div>` : ''}</div>` : '<p class="meta" style="margin-top:8px">Klick auf einen Punkt zeigt Details – von dort kannst du das Paper übernehmen oder sein eigenes Netz öffnen.</p>';
+    return `<div class="legend"><span><i style="background:var(--acc)"></i>dieses Paper (Mitte)</span><span><i style="border:2px solid var(--muted)"></i>links: Literatur, die es zitiert</span><span><i style="border:2px solid var(--ok)"></i>rechts: Arbeiten, die es zitieren</span><span>gefüllt = schon in deiner Bibliothek · Größe = wie oft zitiert</span></div>
+      <div class="mapfig" id="mapFig"><svg role="img" aria-label="Zitations-Netz"></svg></div>
+      <p class="meta" style="margin-top:6px">Linien zeigen, wer wen zitiert. Gezeigt: ${nR} von ${m.refTotal} zitierten Arbeiten und die ${nC} meistzitierten von ${m.citeTotal} zitierenden Arbeiten (OpenAlex).</p>
+      ${selBox}
+      <div class="mapcols"><details><summary>Literatur, die es zitiert (${nR})</summary>${lst('ref')}</details><details><summary>Arbeiten, die es zitieren (${nC})</summary>${lst('cite')}</details></div>`;
+  }
   const list = kind => m.nodes.filter(n => n.kind === kind).map(n => resHTML(n.r, d.results.indexOf(n.r))).join('') || '<p class="meta">Nichts gefunden.</p>';
   return `<div class="legend"><span><i style="background:var(--acc)"></i>deine Papers</span><span><i style="border:2px solid var(--muted)"></i>ältere Grundlagen</span><span><i style="border:2px solid var(--ok)"></i>neuere Arbeiten</span><span>Größe = wie oft zitiert · links alt, rechts neu</span></div>
     <div class="mapfig" id="mapFig"><svg role="img" aria-label="Zitations-Karte"></svg></div>
@@ -1034,6 +1084,11 @@ function dialog({title, text = '', input = null, ok = 'OK', danger = false}) {
     setTimeout(() => (input !== null ? $('#dlgIn') : $('#dlgOk')).focus(), 20);
   });
 }
+async function startPaperMap(doi) {
+  const d = ui.disc; d.loading = true; d.err = ''; d.map = null; d.mapSel = null; d.results = []; d.title = 'Zitations-Netz wird geladen …'; ui.tab = 'disc'; renderAll();
+  busy(true); try { const m = await buildPaperMap(doi); d.results = m.nodes.map(n => n.r); d.map = m; const c = m.nodes[0].r; d.title = 'Zitations-Netz: ' + (c.title.length > 90 ? c.title.slice(0, 90) + '…' : c.title); } catch (err) { d.err = err.message; d.title = 'Zitations-Netz'; } finally { busy(false); }
+  d.loading = false; renderAll(); const l = $('#list'); if (l) l.scrollTop = 0;
+}
 async function discSearch(fn, title) {
   const d = ui.disc; d.loading = true; d.err = ''; d.title = title; d.results = []; d.map = null; d.mapSel = null; ui.tab = 'disc'; renderAll();
   try { d.results = await fn(); } catch (e) { d.err = e.message; }
@@ -1100,6 +1155,7 @@ document.addEventListener('click', async e => {
   if ('map' in ds) { const key = ui.coll, d = ui.disc; d.target = key; d.loading = true; d.err = ''; d.map = null; d.mapSel = null; d.results = []; d.title = 'Zitations-Karte: ' + collByKey(key).name; ui.tab = 'disc'; renderAll();
     busy(true); try { const m = await buildMap(key); m.nodes.filter(n => n.kind !== 'lib').forEach(n => n.r.why = n.kind === 'ref' ? 'von ' + n.n + ' deiner Papers zitiert' : 'zitiert ' + n.n + ' deiner Papers'); d.results = m.nodes.map(n => n.r); d.map = m; } catch (err) { d.err = err.message; } finally { busy(false); }
     d.loading = false; renderAll(); return; }
+  if (ds.pmap) { startPaperMap(ds.pmap); return; }
   if (ds.mnode) { ui.disc.mapSel = ui.disc.mapSel === ds.mnode ? null : ds.mnode; renderList(); return; }
   if ('aiov' in ds) { const key = ui.coll; run(async () => { const html = await AI.overview(key); $('#aiH').textContent = 'KI-Übersicht: ' + collByKey(key).name; $('#aiSub').textContent = 'Auf Basis von Abstracts und deinen Notizen aus ' + Math.min(30, S.items.filter(i => inColl(i, key)).length) + ' Papers'; $('#aiBody').innerHTML = html; $('#aiOv').classList.add('show'); }, () => {}); toast('Claude liest den Ordner … das dauert etwa eine halbe Minute'); return; }
   if ('aisum' in ds && it) { const key = it.key; flushNote(); toast('Claude liest ' + (hasPdf(it) ? 'das PDF' : 'das Abstract') + ' … das dauert etwa eine halbe Minute');
