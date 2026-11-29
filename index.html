@@ -270,6 +270,12 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
     <label class="fld">Tag „angefragt“<input id="sTq" type="text"></label>
     <label class="fld">Erinnern nach (Tagen)<input id="sDays" type="number" min="1" max="120"></label>
   </div>
+  <div class="fld">Einstellungen übertragen
+    <small>Auf ein anderes Gerät oder eine andere Adresse dieser Seite: hier „Code kopieren“, dort „Code einfügen“. Der Code enthält deine Schlüssel – behandle ihn wie ein Passwort.</small>
+    <div class="btns" style="margin-top:6px"><button id="sExp" type="button">Code kopieren</button><button id="sImp" type="button">Code einfügen</button></div>
+    <textarea id="sCode" rows="3" style="display:none;margin-top:8px;font-size:13px" aria-label="Einstellungs-Code"></textarea>
+    <div class="btns" id="sImpRow" style="display:none;margin-top:6px"><button id="sImpGo" class="primary" type="button">Einstellungen übernehmen</button><span id="sImpRes" style="font-size:13.5px"></span></div>
+  </div>
   <div class="btns" style="justify-content:space-between">
     <span class="btns"><button id="sTree" class="ghost">Startstruktur in Zotero anlegen</button><button id="sReset" class="ghost danger">Demo zurücksetzen</button></span>
     <span class="btns"><button id="sCancel">Abbrechen</button><button id="sSave" class="primary">Speichern</button></span>
@@ -1214,6 +1220,19 @@ $('#sSave').onclick = async () => {
   if (settings.mode === 'demo' && (oldR !== settings.tagRead || oldQ !== settings.tagReq)) { S.items.forEach(i => i.tags = i.tags.map(t => t === oldR ? settings.tagRead : t === oldQ ? settings.tagReq : t)); Demo.persist(); }
   saveSettings(); $('#setOv').classList.remove('show');
   if (settings.mode !== oldMode || settings.mode === 'zotero') { ui.sel = null; await boot(); } else renderAll();
+};
+const SET_KEYS = ['mode', 'apiKey', 'userID', 'username', 'email', 'myName', 'oaKey', 'aiKey', 'aiModel', 'tagRead', 'tagReq', 'remindDays'];
+$('#sExp').onclick = async () => {
+  const code = 'PL1:' + btoa(unescape(encodeURIComponent(JSON.stringify(Object.fromEntries(SET_KEYS.map(k => [k, settings[k]]))))));
+  try { await navigator.clipboard.writeText(code); toast('Code kopiert – auf dem anderen Gerät unter „Code einfügen“ einsetzen'); }
+  catch (e) { const t = $('#sCode'); t.style.display = ''; t.value = code; t.select(); toast('Code ist markiert – kopiere ihn mit Strg+C'); }
+};
+$('#sImp').onclick = () => { $('#sCode').style.display = ''; $('#sImpRow').style.display = ''; $('#sCode').value = ''; $('#sCode').placeholder = 'Code hier einfügen (beginnt mit PL1:)'; $('#sCode').focus(); };
+$('#sImpGo').onclick = async () => {
+  const v = $('#sCode').value.trim(), res = $('#sImpRes');
+  try { if (!v.startsWith('PL1:')) throw 0; const o = JSON.parse(decodeURIComponent(escape(atob(v.slice(4))))); SET_KEYS.forEach(k => { if (o[k] !== undefined) settings[k] = o[k]; }); saveSettings(); }
+  catch (e) { res.innerHTML = '<span class="bad-t">Der Code ist ungültig oder unvollständig.</span>'; return; }
+  $('#setOv').classList.remove('show'); ui.sel = null; toast('Einstellungen übernommen'); await boot();
 };
 $('#sReset').onclick = async () => { if (await dialog({title: 'Demo zurücksetzen?', text: 'Alle Änderungen an den Beispieldaten gehen verloren.', ok: 'Zurücksetzen', danger: true})) { Demo.reset(); ui.sel = null; $('#setOv').classList.remove('show'); renderAll(); toast('Demo zurückgesetzt'); } };
 $('#sTree').onclick = async () => {
