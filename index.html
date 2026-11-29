@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physio-Literatur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, klinisch, viel Luft – ein Arbeitswerkzeug, kein Plakat
+   IDEA: der Karteikasten einer Fachbibliothek: Register links, Leseliste, aufgeschlagene Karteikarte
+   PICTURE: die Arbeitsfläche selbst – Ordnerbaum, Liste mit Lesestatus, Karte mit PDF und Notizen
+   COLOUR and TYPE: Weiß, steingraue Registerfläche, tiefes Petrol als einziger Akzent; Source Serif für Titel, Inter für alles andere
+   LAYOUT: drei Spalten; unter 900px Register als Schublade, Karte als Vollbild */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#151a1b);--side:light-dark(#f3f2ee,#1b2122);--ink:light-dark(#1d2425,#e6eae9);--muted:light-dark(#5f6a69,#9ba6a4);
+--line:light-dark(#e3e1db,#2b3334);--acc:light-dark(#1d5d72,#78bdd0);--accs:light-dark(#e5eff2,#1f3339);--onacc:light-dark(#fff,#0f1a1d);
+--ok:light-dark(#2d7a53,#7cc79f);--oks:light-dark(#e6f3ec,#1d3329);--warn:light-dark(#9a6412,#e0b062);--warns:light-dark(#fbf0dc,#3a2f1c);
+--bad:light-dark(#a8402f,#ee8f7f);--card:light-dark(#ffffff,#1a2021)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 12px;min-height:36px}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.ed:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.primary{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:500}
+.primary:hover{filter:brightness(1.08);border-color:var(--acc)}
+.ghost{background:transparent;border-color:transparent}
+.ghost:hover{background:var(--accs);border-color:transparent}
+.danger{color:var(--bad)}
+.sm{min-height:32px;padding:4px 10px;font-size:13.5px}
+input[type=text],input[type=url],input[type=search],input[type=password],input[type=email],input[type=number],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;font-size:16px;min-height:40px;width:100%}
+a{color:var(--acc)}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;margin:0}
+/* Kopfzeile */
+.top{height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.brand{font-family:"Source Serif 4",Georgia,serif;font-size:19px;font-weight:600;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.brand svg{flex:none}
+.tabs{display:flex;gap:4px;margin-left:12px}
+.tabs button{border-color:transparent;background:transparent;color:var(--muted);font-weight:500}
+.tabs button.on{background:var(--accs);color:var(--acc)}
+.sp{flex:1}
+.mode{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.mode b{color:var(--ink);font-weight:500}
+#menuBtn{display:none}
+/* Raster */
+.app{display:grid;grid-template-columns:290px minmax(0,1fr) minmax(0,1.15fr);height:calc(100% - 58px)}
+.app.wide{grid-template-columns:290px minmax(0,1fr)}
+.side{background:var(--side);border-right:1px solid var(--line);overflow:auto;padding:14px 10px 30px}
+.list{overflow:auto;border-right:1px solid var(--line)}
+.detail{overflow:auto;background:var(--card)}
+.disc{overflow:auto}
+/* Register */
+.sh{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--muted);padding:14px 8px 6px}
+.sh button{min-height:28px;padding:2px 8px;font-size:12.5px}
+.views,.tree,.tree ul{list-style:none;margin:0;padding:0}
+.vw,.node{display:flex;align-items:center;gap:6px;border-radius:7px;padding:5px 8px;min-height:36px;cursor:pointer;user-select:none}
+.vw:hover,.node:hover{background:light-dark(#e9e7e1,#232a2b)}
+.vw.on,.node.on{background:var(--bg);box-shadow:0 0 0 1px var(--line)}
+.vw .nm,.node .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--muted)}
+.d-unread{background:var(--acc)}.d-read{background:var(--ok)}.d-miss{background:transparent;border:1.5px solid var(--muted)}.d-req{background:var(--warn)}.d-all{background:var(--ink)}
+.cnt{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.cnt b{color:var(--acc);font-weight:600}
+.node{padding-left:calc(4px + var(--d)*14px)}
+.car{width:26px;min-height:26px;height:26px;padding:0;border:0;background:transparent;color:var(--ink);flex:none;font-size:15px;border-radius:6px}
+.car:not(:disabled):hover{background:var(--bg)}
+.car:disabled{cursor:default}
+.acts{display:none;gap:2px}
+.node:hover .acts,.node:focus-within .acts{display:flex}
+.node:hover .cnt,.node:focus-within .cnt{display:none}
+.acts button{min-height:24px;height:24px;width:24px;padding:0;border:0;background:transparent;color:var(--muted);font-size:14px;line-height:1}
+.acts button:hover{color:var(--ink);background:var(--bg)}
+.drop{box-shadow:inset 0 0 0 2px var(--acc)!important;background:var(--accs)!important}
+.rename{font-size:14px;min-height:28px;padding:2px 6px}
+.hint{font-size:12.5px;color:var(--muted);padding:14px 8px 0;line-height:1.45}
+/* Liste */
+.lh{position:sticky;top:0;background:var(--bg);z-index:2;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.lh h1{font-size:26px;line-height:1.1;text-wrap:balance}
+.lh .sub{color:var(--muted);font-size:13.5px;margin:4px 0 12px}
+.lrow{display:flex;gap:8px;flex-wrap:wrap}
+.lrow input{flex:1 1 180px}
+.lrow select{flex:0 0 auto;width:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px;background:var(--bg)}
+.seg button{border:0;min-height:32px;padding:4px 11px;font-size:13.5px;background:transparent;color:var(--muted)}
+.seg button.on{background:var(--accs);color:var(--acc);font-weight:500}
+.demo{margin:10px 20px 0;font-size:12.5px;color:var(--warn);background:var(--warns);border-radius:8px;padding:7px 10px}
+.rows{padding:8px 10px 40px}
+.row{display:flex;gap:12px;padding:12px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.row:hover{background:light-dark(#f7f6f3,#1d2324)}
+.row.on{background:var(--accs);border-color:light-dark(#cfe0e5,#2c4a52)}
+.row h3{font-size:16.5px;line-height:1.3;margin-bottom:3px}
+.row.read h3{color:var(--muted);font-weight:400}
+.chk{flex:none;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;background:var(--bg);margin-top:1px}
+.chk svg{opacity:.25}
+.chk:hover svg{opacity:.6}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.chk.on svg{opacity:1}
+.meta{font-size:13.5px;color:var(--muted);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 0}
+.chip{font-size:12.5px;border-radius:999px;padding:2px 9px;background:light-dark(#efeee9,#252c2d);color:var(--muted);white-space:nowrap;text-decoration:none;border:0;min-height:0}
+.chip.miss{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.chip.req{background:var(--warns);color:var(--warn)}
+.chip.late{background:var(--warn);color:var(--bg)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.btn{cursor:pointer}
+.chip.btn:hover{color:var(--ink)}
+.empty{color:var(--muted);padding:30px 20px;text-align:center}
+/* Karteikarte */
+.card{padding:26px clamp(18px,3vw,36px) 60px;max-width:780px}
+.back{display:none;margin-bottom:12px}
+.kind{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.card h2{font-size:clamp(23px,2.3vw,30px);line-height:1.15;text-wrap:balance}
+.auth{margin:10px 0 2px}
+.src{color:var(--muted);font-size:14px;margin:0}
+.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0 8px;padding:14px;border-radius:12px;background:var(--side)}
+.status .big{min-height:44px;padding:8px 18px;font-size:15px}
+.status .isread{background:var(--ok);border-color:var(--ok);color:#fff}
+.status p{margin:0;font-size:13.5px;color:var(--muted)}
+.sec{border-top:1px solid var(--line);padding:18px 0 6px;margin-top:14px}
+.sec h4{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dz{display:block;border:1.5px dashed var(--line);border-radius:12px;padding:20px;text-align:center;color:var(--muted);cursor:pointer;margin-bottom:12px}
+.dz:hover,.dz.drop{border-color:var(--acc);color:var(--acc)}
+.dz input{display:none}
+.dz b{color:var(--ink);font-weight:500}
+.box{background:var(--side);border-radius:10px;padding:14px;margin-top:10px}
+.box textarea{min-height:190px;font-size:14px;line-height:1.5;margin:8px 0}
+.box p{margin:0 0 6px;font-size:14px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.fchip{display:inline-flex;align-items:center;gap:4px;background:var(--accs);color:var(--acc);border-radius:999px;padding:3px 4px 3px 11px;font-size:13.5px}
+.fchip button{border:0;background:transparent;min-height:22px;height:22px;width:22px;padding:0;color:inherit;border-radius:50%}
+.fchip button:hover{background:var(--bg)}
+.addf{display:flex;gap:8px}
+.addf select{flex:1}
+.ntabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.ntab{min-height:30px;padding:3px 10px;font-size:13px;color:var(--muted)}
+.ntab.on{border-color:var(--acc);color:var(--acc)}
+.ntab.add{border-style:dashed}
+.tb{display:flex;gap:4px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;padding:6px;background:var(--side)}
+.tb button{min-height:30px;padding:2px 9px;font-size:13px;border-color:transparent;background:transparent}
+.tb button:hover{background:var(--bg)}
+.nsave{margin-left:auto;font-size:12.5px;color:var(--muted);padding-right:4px}
+.ed{border:1px solid var(--line);border-radius:0 0 10px 10px;min-height:220px;padding:14px 16px;font-family:"Source Serif 4",Georgia,serif;font-size:16.5px;line-height:1.6;outline:none}
+.ed:empty::before{content:attr(data-ph);color:var(--muted)}
+.ed h1,.ed h2,.ed h3{font-size:17px;margin:14px 0 4px;font-family:Inter,system-ui,sans-serif;font-weight:600}
+.ed p{margin:0 0 8px}
+.abs{white-space:pre-wrap;font-family:"Source Serif 4",Georgia,serif;font-size:16px;line-height:1.6;margin:8px 0 0}
+details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);padding:4px 0}
+/* Entdecken */
+.dwrap{max-width:900px;padding:22px clamp(16px,3vw,36px) 60px}
+.dwrap h1{font-size:28px;margin-bottom:4px}
+.dwrap .sub{color:var(--muted);margin:0 0 14px}
+.dsearch{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dsearch input{flex:1 1 240px}
+.ex{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.target{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted)}
+.target select{width:auto;max-width:100%}
+.dtitle{font-family:"Source Serif 4",Georgia,serif;font-size:19px;margin:22px 0 6px}
+.res{padding:14px 0;border-bottom:1px solid var(--line)}
+.res h3{font-size:17px;line-height:1.3}
+.res h3 a{color:var(--ink);text-decoration:none}
+.res h3 a:hover{text-decoration:underline}
+.ract{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;align-items:center}
+/* Karte */
+.mapfig{position:relative;height:clamp(340px,52vh,560px);border:1px solid var(--line);border-radius:12px;background:light-dark(#fbfbf9,#171c1d);margin-top:12px}
+.mapfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.mapfig .nd{cursor:pointer}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.mapcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:6px}
+@media(max-width:760px){.mapcols{grid-template-columns:minmax(0,1fr)}}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.aiq{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.aiq input{flex:1 1 260px}
+/* Dialoge */
+.ov{position:fixed;inset:0;background:rgba(15,22,24,.38);display:none;align-items:flex-start;justify-content:center;padding:8vh 16px;z-index:50;overflow:auto}
+.ov.show{display:flex}
+#dlgOv{z-index:55}
+.dlg{background:var(--bg);border-radius:14px;padding:22px;width:min(460px,100%);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.dlg.wide{width:min(620px,100%)}
+.dlg h3{font-size:21px;margin-bottom:8px}
+.dlg p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.dlg .btns{justify-content:flex-end;margin-top:16px}
+.fld{display:block;margin:12px 0;font-size:13.5px;font-weight:500}
+.fld input,.fld select{margin-top:5px;font-weight:400}
+.fld small{display:block;color:var(--muted);font-weight:400;margin-top:4px}
+.ok-t{color:var(--ok)}.bad-t{color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;max-width:min(560px,92vw);box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.toast.err{background:var(--bad);color:#fff}
+.busy{position:fixed;top:0;left:0;height:3px;background:var(--acc);width:0;z-index:70;transition:width .4s}
+.busy.on{width:70%}
+@media(prefers-reduced-motion:reduce){.toast,.busy{transition:none}}
+@media(max-width:1100px){.app{grid-template-columns:240px minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:900px){
+ #menuBtn{display:inline-block}
+ .tabs{margin-left:0}
+ .brand span{display:none}
+ .mode{display:none}
+ #setBtn .lbl{display:none}
+ .brand{display:none}
+ .top{gap:6px;padding:0 8px}
+ #quickBtn{white-space:nowrap;padding:7px 10px}
+ .tabs button{padding:7px 8px}
+ .app,.app.wide{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;top:58px;bottom:0;left:0;width:min(300px,86vw);z-index:30;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.15)}
+ .side.show{transform:none}
+ .detail{position:fixed;inset:58px 0 0 0;z-index:20;display:none}
+ .detail.show{display:block}
+ .back{display:inline-block}
+ .list{border-right:0}
+}
+</style>
+</head>
+<body>
+<div class="busy" id="busy"></div>
+<header class="top">
+  <button id="menuBtn" class="ghost" aria-label="Ordner anzeigen">☰</button>
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1" fill="var(--acc)"/><rect x="8.5" y="4" width="4" height="16" rx="1" fill="var(--acc)" opacity=".55"/><rect x="14" y="5.5" width="4" height="15" rx="1" transform="rotate(-14 16 13)" fill="var(--ok)"/></svg><span>Physio-Literatur</span></div>
+  <nav class="tabs"><button data-tab="lib" class="on">Bibliothek</button><button data-tab="disc">Entdecken</button></nav>
+  <div class="sp"></div>
+  <span class="mode" id="modeLbl"></span>
+  <button class="ghost" id="reloadBtn" title="Mit Zotero neu laden">↻</button>
+  <button id="quickBtn" class="primary">+ Studie</button>
+  <button id="setBtn" aria-label="Einstellungen">⚙ <span class="lbl">Einstellungen</span></button>
+</header>
+<div class="app" id="app">
+  <aside class="side" id="side"></aside>
+  <main class="list" id="list"></main>
+  <section class="detail" id="detail"></section>
+</div>
+
+<div class="ov" id="dlgOv"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+
+<div class="ov" id="setOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="setH">
+  <h3 id="setH">Einstellungen</h3>
+  <label class="fld">Datenquelle
+    <select id="sMode"><option value="demo">Demo (Beispieldaten in diesem Browser)</option><option value="zotero">Meine Zotero-Bibliothek</option></select>
+  </label>
+  <div id="zBox">
+    <label class="fld">Zotero-API-Schlüssel
+      <input id="sKey" type="password" autocomplete="off" placeholder="Schlüssel einfügen">
+      <small>Anlegen auf <a href="https://www.zotero.org/settings/keys/new" target="_blank" rel="noopener">zotero.org → Settings → Security → Create new private key</a>. Häkchen setzen bei „Allow library access“, „Allow notes access“ und „Allow write access“. Der Schlüssel wird nur in diesem Browser gespeichert.</small>
+    </label>
+    <div class="btns" style="justify-content:flex-start"><button id="sTest" class="primary">Verbinden &amp; prüfen</button><span id="sTestRes" style="font-size:13.5px"></span></div>
+  </div>
+  <label class="fld">Deine E-Mail-Adresse
+    <input id="sMail" type="email" placeholder="name@beispiel.at">
+    <small>Wird nur als Kennung an Unpaywall und PubMed geschickt (dort vorgeschrieben bzw. erwünscht).</small>
+  </label>
+  <label class="fld">Dein Name für Anfrage-Mails an Autoren
+    <input id="sName" type="text" placeholder="z. B. Max Muster, Physiotherapeut">
+  </label>
+  <label class="fld">OpenAlex-Schlüssel (optional)
+    <input id="sOa" type="password" autocomplete="off" placeholder="nur für viele Suchen pro Tag nötig">
+  </label>
+  <label class="fld">Semantic-Scholar-Schlüssel (optional)
+    <input id="sS2" type="password" autocomplete="off" placeholder="ohne Schlüssel geht es auch, nur langsamer">
+    <small>Kostenlos beantragen auf <a href="https://www.semanticscholar.org/product/api" target="_blank" rel="noopener">semanticscholar.org/product/api</a>.</small>
+  </label>
+  <label class="fld">Claude-API-Schlüssel für die KI-Funktionen (optional)
+    <input id="sAi" type="password" autocomplete="off" placeholder="sk-ant-…">
+    <small>Anlegen auf <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>, abgerechnet pro Nutzung. Abstracts, Notizen und PDFs, die du zusammenfassen lässt, gehen an Anthropic – keine Patientendaten verwenden.</small>
+  </label>
+  <label class="fld">KI-Modell
+    <select id="sAiM"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 – gründlich</option><option value="claude-haiku-5-5">Claude Haiku 5.5 – schnell und günstig</option><option value="claude-opus-5-5">Claude Opus 5.5 – am stärksten, teurer</option></select>
+  </label>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.7fr);gap:10px">
+    <label class="fld">Tag „gelesen“<input id="sTr" type="text"></label>
+    <label class="fld">Tag „angefragt“<input id="sTq" type="text"></label>
+    <label class="fld">Erinnern nach (Tagen)<input id="sDays" type="number" min="1" max="120"></label>
+  </div>
+  <div class="btns" style="justify-content:space-between">
+    <span class="btns"><button id="sTree" class="ghost">Startstruktur in Zotero anlegen</button><button id="sReset" class="ghost danger">Demo zurücksetzen</button></span>
+    <span class="btns"><button id="sCancel">Abbrechen</button><button id="sSave" class="primary">Speichern</button></span>
+  </div>
+</div></div>
+<div class="ov" id="addOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="addH">
+  <h3 id="addH">Studie schnell speichern</h3>
+  <p>Füge eine DOI, einen PubMed-Link, eine PMID oder einen direkten Link zu einem PDF ein, auch mehrere, eine pro Zeile. Die Daten werden automatisch geholt.</p>
+  <textarea id="addIn" rows="4" placeholder="10.1016/j.jse.2024.01.001&#10;https://pubmed.ncbi.nlm.nih.gov/12345678/&#10;https://www.beispiel-journal.org/artikel.pdf" style="min-height:110px"></textarea>
+  <label class="dz" id="addDz" style="margin:10px 0 0;padding:12px">Oder <b>PDF-Dateien hierher ziehen</b> bzw. auswählen – Titel und DOI werden aus dem PDF gelesen<input type="file" id="addFile" accept="application/pdf,.pdf" multiple></label>
+  <label class="fld">Speichern in <select id="addTgt"></select></label>
+  <div id="addRes" style="font-size:14px"></div>
+  <div class="btns"><button id="addNo">Schließen</button><button id="addGo" class="primary">Speichern</button></div>
+</div></div>
+<div class="ov" id="aiOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="aiH">
+  <h3 id="aiH">KI-Übersicht</h3>
+  <p class="meta" id="aiSub"></p>
+  <div id="aiBody" class="ed" style="border-radius:10px;min-height:120px;max-height:58vh;overflow:auto"></div>
+  <p class="meta" style="margin-top:8px">Von Claude erstellt – bitte an den Originalen prüfen.</p>
+  <div class="btns"><button id="aiCopy">Text kopieren</button><button id="aiClose" class="primary">Schließen</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ---------- Hilfen ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(String(u || '')) ? String(u) : '#';
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('physiolib.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('physiolib.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const newKey = () => Array.from({length: 8}, () => 'ABCDEFGHIJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 33)]).join('');
+const today = () => new Date().toISOString().slice(0, 10);
+const daysSince = d => Math.max(0, Math.floor((Date.now() - new Date(d + 'T00:00:00').getTime()) / 864e5));
+const isoDaysAgo = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+
+const settings = Object.assign({mode: 'demo', apiKey: '', userID: '', username: '', email: '', myName: '', oaKey: '', s2Key: '', aiKey: '', aiModel: 'claude-sonnet-5-5', tagRead: '✅ gelesen', tagReq: '📨 angefragt', remindDays: 14}, LS.get('settings', {}));
+const saveSettings = () => LS.set('settings', settings);
+
+const S = {collections: [], items: [], atts: [], notes: []};
+const ui = {tab: 'lib', view: 'unread', coll: null, filt: 'all', sel: null, q: '', sort: 'added', open: LS.get('open', null) || {}, pdf: {}, noteKey: null, newNote: false, reqOpen: false, reqLang: 'en', oaFind: null,
+  disc: {src: 'pubmed', q: '', results: [], loading: false, title: '', err: '', target: null}};
+
+function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = 'toast', err ? 6000 : 2600); }
+let busyN = 0;
+function busy(on) { busyN += on ? 1 : -1; $('#busy').className = 'busy' + (busyN > 0 ? ' on' : ''); }
+async function run(fn, after = renderAll) { busy(true); try { await fn(); } catch (e) { console.error(e); toast(e.message || String(e), true); } finally { busy(false); after(); } }
+
+/* ---------- Abgeleiteter Status ---------- */
+const isRead = i => i.tags.includes(settings.tagRead);
+const pdfsOf = i => S.atts.filter(a => a.parent === i.key && a.contentType === 'application/pdf' && a.linkMode !== 'linked_url');
+const hasPdf = i => pdfsOf(i).length > 0;
+const reqDate = i => (i.extra.match(/Angefragt:\s*(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
+const isReq = i => i.tags.includes(settings.tagReq) && !hasPdf(i);
+const oaLink = i => (i.extra.match(/Freies PDF:\s*(\S+)/) || [])[1] || '';
+/* Freies PDF direkt laden – klappt nur, wenn der Server das erlaubt (viele Verlage blocken das im Browser) */
+async function fetchPdf(url, it) {
+  let r; try { r = await fetch(url); } catch (e) { return null; }
+  if (!r.ok) return null;
+  const b = await r.blob(); const head = new Uint8Array(await b.slice(0, 5).arrayBuffer());
+  if (String.fromCharCode(...head) !== '%PDF-') return null;
+  return new File([b], ((it.doi || it.title || 'paper').slice(0, 60).replace(/[^\w.-]+/g, '_')) + '.pdf', {type: 'application/pdf'});
+}
+/* Alle bekannten freien Fundorte sammeln: OpenAlex, Europe PMC, Unpaywall */
+async function pdfCandidates(it, first) {
+  const out = []; const add = u => { if (u && /^https?:/i.test(u) && !out.includes(u)) out.push(u); };
+  add(first);
+  if (it.doi) {
+    try { const w = await Disc.work(it.doi);
+      (w.locations || []).forEach(l => add(l.pdf_url));
+      const pmc = w.ids && w.ids.pmcid; if (pmc) { const id = String(pmc).match(/(\d+)\/?$/); if (id) { add('https://europepmc.org/articles/PMC' + id[1] + '?pdf=render'); add('https://europepmc.org/backend/ptpmcrender.fcgi?accid=PMC' + id[1] + '&blobtype=pdf'); } } } catch (e) {}
+    if (settings.email) { try { const r = await getJSON('https://api.unpaywall.org/v2/' + it.doi + '?email=' + encodeURIComponent(settings.email)); (r.oa_locations || []).forEach(l => add(l.url_for_pdf)); } catch (e) {} }
+  }
+  return out.slice(0, 10);
+}
+/* Titel und DOI aus einem PDF lesen (Metadaten und die ersten Textblöcke) */
+const latin1 = u => { let t = ''; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return t; };
+const findDoi = t => { const m = t.match(/10\.\d{4,9}\/[-._;()\/:A-Za-z0-9]+/); return m ? m[0].replace(/[.,;:)\]]+$/, '') : ''; };
+async function inflate(bytes) {
+  const ds = new DecompressionStream('deflate'), w = ds.writable.getWriter(); w.write(bytes).catch(() => {}); w.close().catch(() => {});
+  const r = ds.readable.getReader(), parts = []; let n = 0;
+  try { for (;;) { const {value, done} = await r.read(); if (done) break; parts.push(value); n += value.length; if (n > 2e6) break; } } catch (e) {}
+  const out = new Uint8Array(n); let o = 0; parts.forEach(p => { out.set(p.subarray(0, n - o), o); o += p.length; }); return out;
+}
+async function pdfInfo(file) {
+  const buf = new Uint8Array(await file.slice(0, 6e6).arrayBuffer()), raw = latin1(buf);
+  let doi = findDoi(raw);
+  let title = ((raw.match(/<dc:title>[\s\S]*?<rdf:li[^>]*>([^<]{8,300})<\/rdf:li>/) || [])[1] || (raw.match(/\/Title\s*\(([^)\\]{8,300})\)/) || [])[1] || '').trim();
+  if (!doi && typeof DecompressionStream !== 'undefined') {
+    const re = /stream\r?\n/g; let m, k = 0;
+    while (!doi && (m = re.exec(raw)) && k++ < 30) { const a = m.index + m[0].length, b = raw.indexOf('endstream', a); if (b < 0) break; try { doi = findDoi(latin1(await inflate(buf.subarray(a, b)))); } catch (e) {} re.lastIndex = b; }
+  }
+  return {doi, title};
+}
+async function newFromFile(file, tgt) {
+  const info = await pdfInfo(file); let r = null;
+  if (info.doi) { try { r = await lookup({doi: info.doi}); } catch (e) { if (e.message === NET_ERR) throw e; } }
+  const dup = r ? inLib(r) : null;
+  if (dup) { if (!hasPdf(dup)) { await store().uploadPdf(dup, file); return {it: dup, msg: 'PDF an vorhandenen Eintrag angehängt: ' + dup.title}; } return {it: dup, msg: 'Schon in deiner Bibliothek (mit PDF): ' + dup.title}; }
+  const fname = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
+  const it = await store().createItem(r ? {itemType: 'journalArticle', title: r.title, creators: r.creators, date: r.date, year: r.year, journal: r.journal, doi: r.doi, url: r.url, abstract: r.abstract || '', collections: tgt ? [tgt] : [], tags: []}
+    : {itemType: 'journalArticle', title: info.title || fname, creators: [], collections: tgt ? [tgt] : [], tags: [], extra: ''});
+  await store().uploadPdf(it, file);
+  return {it, msg: '✓ ' + it.title + (r ? ' – mit PDF gespeichert' : ' – mit PDF gespeichert, aber ohne DOI im PDF: Titel und Autoren bitte prüfen')};
+}
+async function attachFromUrl(it, url) {
+  const f = await fetchPdf(url, it);
+  if (!f) throw new Error('Dieser Server blockiert das Laden aus dem Browser. Öffne den Link, speichere das PDF und zieh die Datei ins Feld.');
+  await store().uploadPdf(it, f); if (it.tags.includes(settings.tagReq)) await setReq(it, false);
+}
+async function autoAttach(it, url) {
+  for (const u of await pdfCandidates(it, url)) {
+    const f = await fetchPdf(u, it);
+    if (f) { await store().uploadPdf(it, f); return true; }
+  }
+  return false;
+}
+async function addFound(r, tgt, pdfUrl) {
+  const it = await store().createItem({itemType: 'journalArticle', title: r.title, creators: r.creators, date: r.date, year: r.year, journal: r.journal, doi: r.doi, url: r.url, abstract: r.abstract || '', collections: tgt ? [tgt] : [], tags: [], extra: r.oa ? 'Freies PDF: ' + r.oa : ''});
+  const att = (pdfUrl || r.oa) ? await autoAttach(it, pdfUrl || r.oa) : false;
+  return {it, att};
+}
+const notesOf = i => S.notes.filter(n => n.parent === i.key);
+const strip = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+function descSet(key) { const s = new Set([key]); let grow = true; while (grow) { grow = false; for (const c of S.collections) if (c.parent && s.has(c.parent) && !s.has(c.key)) { s.add(c.key); grow = true; } } return s; }
+const inColl = (i, key) => { const d = descSet(key); return i.collections.some(c => d.has(c)); };
+const collByKey = k => S.collections.find(c => c.key === k);
+function collPath(k) { const out = []; let c = collByKey(k); while (c) { out.unshift(c.name); c = collByKey(c.parent); } return out.join(' › '); }
+function authorList(i) { return (i.creators || []).filter(c => !c.creatorType || c.creatorType === 'author').map(c => c.name || [c.lastName, c.firstName].filter(Boolean).join(', ')); }
+function authorsShort(i) { const n = (i.creators || []).filter(c => !c.creatorType || c.creatorType === 'author').map(c => c.lastName || c.name || ''); return n.length === 0 ? '' : n.length === 1 ? n[0] : n.length === 2 ? n[0] + ' & ' + n[1] : n[0] + ' et al.'; }
+function firstAuthorLast(i) { const c = (i.creators || [])[0]; if (!c) return ''; return c.lastName || (c.name || '').split(/\s+/).slice(-1)[0] || ''; }
+
+/* ---------- Startstruktur ---------- */
+const START_TREE = [
+  ['Körperregionen', [
+    ['HWS'], ['BWS & Thorax'], ['LWS & Becken'], ['Kiefer (CMD)'],
+    ['Schulter', [['Frozen Shoulder', [['Diagnostik & Prognose'], ['Passive Behandlungsstrategien'], ['Aktive Behandlungsstrategien']]], ['Rotatorenmanschette'], ['Instabilität']]],
+    ['Ellenbogen'], ['Hand & Handgelenk'], ['Hüfte'], ['Knie'], ['Fuß & Sprunggelenk']]],
+  ['Trainingstherapie', [['Krafttraining'], ['Ausdauertraining'], ['Beweglichkeit & Dehnung'], ['Motorische Kontrolle'], ['Trainingssteuerung & Dosierung']]]
+];
+
+/* ---------- Demo-Speicher ---------- */
+const Demo = {
+  load() { const d = LS.get('demo', null); if (d && d.collections) { S.collections = d.collections; S.items = d.items; S.atts = d.atts; S.notes = d.notes; } else this.reset(); },
+  persist() { LS.set('demo', {collections: S.collections, items: S.items, atts: S.atts, notes: S.notes}); },
+  reset() {
+    S.collections = []; S.items = []; S.atts = []; S.notes = [];
+    const byName = {};
+    const walk = (nodes, parent) => nodes.forEach(([name, kids]) => { const c = {key: newKey(), name, parent, version: 1}; S.collections.push(c); byName[name] = c.key; if (kids) walk(kids, c.key); });
+    walk(START_TREE, null);
+    const P = (first, last) => ({creatorType: 'author', firstName: first, lastName: last});
+    const add = (title, creators, year, cols, {pdf = true, read = false, req = 0, note = '', abs = '', added = 1} = {}) => {
+      const it = {key: newKey(), version: 1, itemType: 'journalArticle', title, creators, date: String(year), year: String(year), journal: 'Demo-Journal für Physiotherapie', doi: '', url: '', abstract: abs,
+        tags: [], collections: cols.map(n => byName[n]), extra: '', dateAdded: new Date(Date.now() - added * 864e5).toISOString()};
+      if (read) it.tags.push(settings.tagRead);
+      if (req) { it.tags.push(settings.tagReq); it.extra = 'Angefragt: ' + isoDaysAgo(req); }
+      S.items.push(it);
+      if (pdf) S.atts.push({key: newKey(), parent: it.key, title: 'Volltext PDF', contentType: 'application/pdf', linkMode: 'imported_file'});
+      if (note) S.notes.push({key: newKey(), parent: it.key, html: note, version: 1});
+    };
+    add('Endgradige versus mittelgradige Gelenkmobilisation bei Frozen Shoulder: eine randomisierte Studie', [P('Anna', 'Huber'), P('Markus', 'Steiner'), P('Lena', 'Gruber')], 2024, ['Passive Behandlungsstrategien'],
+      {added: 2, abs: 'Beispiel-Abstract: Zwei Mobilisationsformen wurden über zwölf Wochen verglichen. Primärer Endpunkt war die Außenrotation, sekundär Schmerz und Funktion.'});
+    add('Heimübungsprogramm und Schmerzedukation in der Frühphase der adhäsiven Kapsulitis', [P('Jonas', 'Berger'), P('Sophie', 'Wimmer')], 2023, ['Aktive Behandlungsstrategien'],
+      {read: true, added: 20, note: '<h3>Bedeutung für meine Praxis</h3><p>Frühphase: Belastung nach Schmerz dosieren, Edukation zum natürlichen Verlauf ist zentral.</p>'});
+    add('Prognostische Faktoren für den Verlauf der Frozen Shoulder: eine Kohortenstudie', [P('Clara', 'Moser')], 2022, ['Diagnostik & Prognose'], {pdf: false, req: 18, added: 25});
+    add('Hydrodilatation kombiniert mit Physiotherapie: Ergebnisse nach zwölf Monaten', [P('David', 'Hofer'), P('Eva', 'Leitner'), P('Paul', 'Bauer')], 2025, ['Passive Behandlungsstrategien'], {pdf: false, added: 4});
+    add('Progressives Krafttraining bei Tendinopathie der Rotatorenmanschette', [P('Miriam', 'Fuchs'), P('Tobias', 'Eder')], 2024, ['Rotatorenmanschette', 'Krafttraining'], {added: 6});
+    add('Dosierung von Krafttraining in der Rehabilitation: ein narrativer Überblick', [P('Felix', 'Schwarz')], 2021, ['Trainingssteuerung & Dosierung'], {read: true, added: 40});
+    add('Motorisches Kontrolltraining bei chronischen Kreuzschmerzen', [P('Hannah', 'Lang'), P('Simon', 'Koller')], 2023, ['LWS & Becken', 'Motorische Kontrolle'], {pdf: false, req: 3, added: 8});
+    add('Belastungssteuerung nach vorderer Kreuzbandplastik: Kriterien für die Rückkehr zum Sport', [P('Laura', 'Pichler'), P('Martin', 'Wolf')], 2025, ['Knie', 'Trainingssteuerung & Dosierung'], {added: 1});
+    ui.open = {}; ['Körperregionen', 'Schulter', 'Frozen Shoulder', 'Trainingstherapie'].forEach(n => ui.open[byName[n]] = true); LS.set('open', ui.open);
+    this.persist();
+  },
+  async createCollection(name, parent) { const c = {key: newKey(), name, parent: parent || null, version: 1}; S.collections.push(c); this.persist(); return c; },
+  async renameCollection(c, name) { c.name = name; this.persist(); },
+  async moveCollection(c, parent) { c.parent = parent || null; this.persist(); },
+  async deleteCollection(c) { const ids = descSet(c.key); S.collections = S.collections.filter(x => !ids.has(x.key)); S.items.forEach(i => i.collections = i.collections.filter(k => !ids.has(k))); this.persist(); },
+  async updateItem(it, fn) { Object.assign(it, fn(it)); this.persist(); },
+  async createItem(d) { const it = Object.assign({key: newKey(), version: 1, itemType: 'journalArticle', tags: [], collections: [], extra: '', dateAdded: new Date().toISOString()}, d); S.items.push(it); this.persist(); return it; },
+  async createNote(parent, html) { const n = {key: newKey(), parent, html, version: 1}; S.notes.push(n); this.persist(); return n; },
+  async updateNote(n, html) { n.html = html; this.persist(); },
+  async deleteNote(n) { S.notes = S.notes.filter(x => x !== n); this.persist(); },
+  async uploadPdf(it, file) { const a = {key: newKey(), parent: it.key, title: file.name, contentType: 'application/pdf', linkMode: 'imported_file'}; S.atts.push(a); ui.pdf[a.key] = URL.createObjectURL(file); this.persist(); return a; },
+  async pdfUrl(a) { return ui.pdf[a.key] || null; },
+  async trashItem(it) { S.items = S.items.filter(x => x !== it); S.atts = S.atts.filter(a => a.parent !== it.key); S.notes = S.notes.filter(n => n.parent !== it.key); this.persist(); },
+  async trashAtt(a) { S.atts = S.atts.filter(x => x !== a); this.persist(); }
+};
+
+/* ---------- Zotero-Speicher (Web API v3) ---------- */
+const API = 'https://api.zotero.org';
+const NET_ERR = 'Keine Verbindung möglich. In der Claude-Vorschau sind externe Verbindungen gesperrt – öffne die heruntergeladene HTML-Datei im Browser.';
+function mapItem(o) { const d = o.data; return {key: o.key, version: o.version, itemType: d.itemType, title: d.title || '(ohne Titel)', creators: d.creators || [], date: d.date || '', year: ((d.date || '').match(/\d{4}/) || [''])[0],
+  journal: d.publicationTitle || d.bookTitle || d.websiteTitle || d.institution || d.publisher || '', doi: d.DOI || ((d.extra || '').match(/DOI:\s*(\S+)/i) || [])[1] || '', url: d.url || '', abstract: d.abstractNote || '',
+  tags: (d.tags || []).map(t => t.tag), collections: d.collections || [], extra: d.extra || '', dateAdded: d.dateAdded || ''}; }
+function mapAtt(o) { const d = o.data; return {key: o.key, version: o.version, parent: d.parentItem, title: d.title || d.filename || 'PDF', contentType: d.contentType || '', linkMode: d.linkMode, filename: d.filename || ''}; }
+const toZ = p => { const o = Object.assign({}, p); if (o.tags) o.tags = o.tags.map(t => ({tag: t})); delete o.year; return o; };
+const Z = {
+  base() { return API + '/users/' + settings.userID; },
+  async req(method, path, {body, version, headers = {}, abs = false, raw = false} = {}) {
+    const h = Object.assign({'Zotero-API-Key': settings.apiKey, 'Zotero-API-Version': '3'}, headers);
+    if (body !== undefined && !h['Content-Type']) h['Content-Type'] = 'application/json';
+    if (version != null) h['If-Unmodified-Since-Version'] = String(version);
+    let r;
+    try { r = await fetch(abs ? path : this.base() + path, {method, headers: h, body: body === undefined ? undefined : (typeof body === 'string' ? body : JSON.stringify(body))}); }
+    catch (e) { throw new Error(NET_ERR); }
+    if (r.status === 412) { const e = new Error('Dieser Eintrag wurde inzwischen woanders geändert. Bitte neu laden (↻).'); e.status = 412; throw e; }
+    if (r.status === 403) throw new Error('Zotero verweigert den Zugriff – prüfe den Schlüssel und ob Schreibrechte aktiviert sind.');
+    if (!r.ok) { let t = ''; try { t = await r.text(); } catch (e) {} throw new Error('Zotero meldet Fehler ' + r.status + (t ? ': ' + t.slice(0, 160) : '')); }
+    if (raw) return r;
+    return r.status === 204 ? null : r.json();
+  },
+  async all(path) { let out = [], start = 0; for (;;) { const arr = await this.req('GET', path + (path.includes('?') ? '&' : '?') + 'limit=100&start=' + start); out = out.concat(arr); start += arr.length; if (arr.length < 100) break; } return out; },
+  async connect() { const k = await this.req('GET', API + '/keys/current', {abs: true}); settings.userID = String(k.userID); settings.username = k.username || ''; const a = (k.access && k.access.user) || {}; return a; },
+  async load() {
+    const cols = await this.all('/collections');
+    S.collections = cols.map(c => ({key: c.key, version: c.version, name: c.data.name, parent: c.data.parentCollection || null}));
+    const items = await this.all('/items');
+    S.items = []; S.atts = []; S.notes = [];
+    for (const o of items) {
+      const d = o.data;
+      if (d.itemType === 'note') { if (d.parentItem) S.notes.push({key: o.key, version: o.version, parent: d.parentItem, html: d.note || ''}); }
+      else if (d.itemType === 'attachment') { if (d.parentItem) S.atts.push(mapAtt(o)); else if (d.contentType === 'application/pdf') { S.items.push(mapItem(o)); S.atts.push(Object.assign(mapAtt(o), {parent: o.key})); } }
+      else if (d.itemType !== 'annotation') S.items.push(mapItem(o));
+    }
+  },
+  async refresh(kind, obj) { const f = await this.req('GET', '/' + kind + '/' + obj.key); obj.version = f.version; return f; },
+  async patch(kind, obj, body) {
+    const r = await this.req('PATCH', '/' + kind + '/' + obj.key, {body, version: obj.version, raw: true});
+    const lv = r.headers.get('Last-Modified-Version'); if (lv) obj.version = +lv; else await this.refresh(kind, obj);
+  },
+  async create(kind, obj) {
+    const res = await this.req('POST', '/' + kind, {body: [obj]});
+    const s = res && res.successful && res.successful['0'];
+    if (!s) { const f = res && res.failed && res.failed['0']; throw new Error('Anlegen fehlgeschlagen: ' + (f ? f.message : 'unbekannter Fehler')); }
+    return s;
+  },
+  async createCollection(name, parent) { const s = await this.create('collections', {name, parentCollection: parent || false}); const c = {key: s.key, version: s.version, name, parent: parent || null}; S.collections.push(c); return c; },
+  async collPatch(c, body) { try { await this.patch('collections', c, body); } catch (e) { if (e.status !== 412) throw e; await this.refresh('collections', c); await this.patch('collections', c, body); } },
+  async renameCollection(c, name) { await this.collPatch(c, {name}); c.name = name; },
+  async moveCollection(c, parent) { await this.collPatch(c, {parentCollection: parent || false}); c.parent = parent || null; },
+  async deleteCollection(c) {
+    const ids = descSet(c.key);
+    const depth = k => { let n = 0, x = collByKey(k); while (x && x.parent) { n++; x = collByKey(x.parent); } return n; };
+    const order = [...ids].sort((a, b) => depth(b) - depth(a));
+    for (const k of order) { const x = collByKey(k); try { await this.req('DELETE', '/collections/' + k, {version: x.version}); } catch (e) { if (e.status === 412) { await this.refresh('collections', x); await this.req('DELETE', '/collections/' + k, {version: x.version}); } else if (!/404/.test(e.message)) throw e; } }
+    S.collections = S.collections.filter(x => !ids.has(x.key)); S.items.forEach(i => i.collections = i.collections.filter(k => !ids.has(k)));
+  },
+  async updateItem(it, fn) {
+    let p = fn(it);
+    try { await this.patch('items', it, toZ(p)); }
+    catch (e) { if (e.status !== 412) throw e; const f = await this.refresh('items', it); Object.assign(it, mapItem(f)); p = fn(it); await this.patch('items', it, toZ(p)); }
+    Object.assign(it, p);
+  },
+  async createItem(d) {
+    const body = {itemType: d.itemType || 'journalArticle', title: d.title, creators: d.creators || [], abstractNote: d.abstract || '', publicationTitle: d.journal || '', date: d.date || '', DOI: d.doi || '', url: d.url || '',
+      tags: (d.tags || []).map(t => ({tag: t})), collections: d.collections || [], extra: d.extra || '', relations: {}};
+    const s = await this.create('items', body);
+    const it = mapItem({key: s.key, version: s.version, data: s.data || Object.assign({}, body, {key: s.key})}); S.items.push(it); return it;
+  },
+  async createNote(parent, html) { const s = await this.create('items', {itemType: 'note', parentItem: parent, note: html, tags: [], collections: [], relations: {}}); const n = {key: s.key, version: s.version, parent, html}; S.notes.push(n); return n; },
+  async updateNote(n, html) { try { await this.patch('items', n, {note: html}); } catch (e) { if (e.status !== 412) throw e; await this.refresh('items', n); await this.patch('items', n, {note: html}); } n.html = html; },
+  async deleteNote(n) { await this.req('DELETE', '/items/' + n.key, {version: n.version}); S.notes = S.notes.filter(x => x !== n); },
+  async uploadPdf(it, file) {
+    const buf = await file.arrayBuffer();
+    const s = await this.create('items', {itemType: 'attachment', parentItem: it.key, linkMode: 'imported_file', title: file.name.replace(/\.pdf$/i, '') || 'PDF', contentType: 'application/pdf', charset: '', filename: file.name, tags: [], relations: {}});
+    const form = {'Content-Type': 'application/x-www-form-urlencoded', 'If-None-Match': '*'};
+    const auth = await this.req('POST', '/items/' + s.key + '/file', {headers: form, body: 'md5=' + md5(buf) + '&filename=' + encodeURIComponent(file.name) + '&filesize=' + buf.byteLength + '&mtime=' + (file.lastModified || Date.now())});
+    if (!auth.exists) {
+      let up;
+      try { up = await fetch(auth.url, {method: 'POST', headers: {'Content-Type': auth.contentType}, body: new Blob([auth.prefix, buf, auth.suffix])}); } catch (e) { throw new Error('PDF-Upload zum Zotero-Speicher fehlgeschlagen (Netzwerk). Der Eintrag ist angelegt – hänge das PDF notfalls in der Zotero-App an.'); }
+      if (!up.ok) throw new Error('PDF-Upload abgelehnt (' + up.status + '). Ist dein Zotero-Speicher voll?');
+      await this.req('POST', '/items/' + s.key + '/file', {headers: form, body: 'upload=' + encodeURIComponent(auth.uploadKey)});
+    }
+    const a = {key: s.key, version: s.version, parent: it.key, title: file.name, contentType: 'application/pdf', linkMode: 'imported_file', filename: file.name};
+    S.atts.push(a); ui.pdf[a.key] = URL.createObjectURL(new Blob([buf], {type: 'application/pdf'})); return a;
+  },
+  async trash(obj) { try { await this.patch('items', obj, {deleted: 1}); } catch (e) { if (e.status !== 412) throw e; await this.refresh('items', obj); await this.patch('items', obj, {deleted: 1}); } },
+  async trashItem(it) { await this.trash(it); S.items = S.items.filter(x => x !== it); S.atts = S.atts.filter(a => a.parent !== it.key); S.notes = S.notes.filter(n => n.parent !== it.key); },
+  async trashAtt(a) { await this.trash(a); S.atts = S.atts.filter(x => x !== a); },
+  async pdfUrl(a) {
+    if (ui.pdf[a.key]) return ui.pdf[a.key];
+    const r = await this.req('GET', '/items/' + a.key + '/file', {raw: true});
+    const b = await r.blob(); ui.pdf[a.key] = URL.createObjectURL(new Blob([b], {type: 'application/pdf'})); return ui.pdf[a.key];
+  }
+};
+const store = () => settings.mode === 'zotero' ? Z : Demo;
+
+/* MD5 für den Zotero-Datei-Upload */
+function md5(buf) {
+  const K = new Uint32Array(64), R = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0;
+  const bytes = new Uint8Array(buf), len = bytes.length, total = (((len + 8) >>> 6) + 1) * 64;
+  const m = new Uint8Array(total); m.set(bytes); m[len] = 0x80;
+  const dv = new DataView(m.buffer); dv.setUint32(total - 8, (len * 8) >>> 0, true); dv.setUint32(total - 4, Math.floor(len * 8 / 4294967296), true);
+  let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476; const M = new Uint32Array(16);
+  for (let off = 0; off < total; off += 64) {
+    for (let j = 0; j < 16; j++) M[j] = dv.getUint32(off + j * 4, true);
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++) {
+      let F, g;
+      if (i < 16) { F = (B & C) | (~B & D); g = i; } else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; } else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; } else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+      F = (F + A + K[i] + M[g]) >>> 0; A = D; D = C; C = B; B = (B + ((F << R[i]) | (F >>> (32 - R[i])))) >>> 0;
+    }
+    a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+  }
+  const o = new DataView(new ArrayBuffer(16)); [a0, b0, c0, d0].forEach((v, i) => o.setUint32(i * 4, v, true));
+  return [...new Uint8Array(o.buffer)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+/* ---------- Literatursuche ---------- */
+async function getJSON(url) { let r; try { r = await fetch(url); } catch (e) { throw new Error(NET_ERR); } if (!r.ok) throw new Error('Suchdienst meldet Fehler ' + r.status); return r.json(); }
+function invAbs(inv) { if (!inv) return ''; const a = []; for (const [w, pos] of Object.entries(inv)) for (const p of pos) a[p] = w; return a.filter(Boolean).join(' '); }
+const Disc = {
+  pmTool() { return '&tool=physio-literatur' + (settings.email ? '&email=' + encodeURIComponent(settings.email) : ''); },
+  async pubmed(q) {
+    const s = await getJSON('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=20&sort=relevance&term=' + encodeURIComponent(q) + this.pmTool());
+    return this.pmSummaries((s.esearchresult && s.esearchresult.idlist) || []);
+  },
+  async pmSummaries(ids) {
+    if (!ids.length) return [];
+    const r = await getJSON('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=' + ids.join(',') + this.pmTool());
+    return ids.map(id => r.result && r.result[id]).filter(Boolean).map(x => ({src: 'PubMed', pmid: x.uid, title: String(x.title || '').replace(/\.$/, ''),
+      creators: (x.authors || []).filter(a => a.authtype !== 'CollectiveName').map(a => { const p = String(a.name).split(' '); return {creatorType: 'author', lastName: p.length > 1 ? p.slice(0, -1).join(' ') : p[0], firstName: p.length > 1 ? p[p.length - 1] : ''}; }),
+      journal: x.fulljournalname || x.source || '', year: String(x.pubdate || '').slice(0, 4), date: x.pubdate || '', doi: ((x.articleids || []).find(a => a.idtype === 'doi') || {}).value || '',
+      url: 'https://pubmed.ncbi.nlm.nih.gov/' + x.uid + '/', abstract: null, oa: null}));
+  },
+  async pubmedAbstract(pmid) {
+    let r; try { r = await fetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&rettype=abstract&retmode=xml&id=' + pmid + this.pmTool()); } catch (e) { throw new Error(NET_ERR); }
+    const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
+    return [...x.querySelectorAll('AbstractText')].map(n => (n.getAttribute('Label') ? n.getAttribute('Label') + ': ' : '') + n.textContent).join('\n\n');
+  },
+  oaQ(first) { const p = []; if (settings.oaKey) p.push('api_key=' + encodeURIComponent(settings.oaKey)); if (settings.email) p.push('mailto=' + encodeURIComponent(settings.email)); return p.length ? (first ? '?' : '&') + p.join('&') : ''; },
+  mapOA(w) { return {src: 'OpenAlex', title: w.display_name || w.title || '(ohne Titel)',
+    creators: (w.authorships || []).map(a => a.author && a.author.display_name).filter(Boolean).map(n => { const p = n.split(' '); return {creatorType: 'author', lastName: p.slice(-1)[0], firstName: p.slice(0, -1).join(' ')}; }),
+    journal: (w.primary_location && w.primary_location.source && w.primary_location.source.display_name) || '', year: String(w.publication_year || ''), date: w.publication_date || String(w.publication_year || ''),
+    doi: String(w.doi || '').replace(/^https?:\/\/doi\.org\//i, ''), url: w.doi || w.id, abstract: invAbs(w.abstract_inverted_index), oa: (w.open_access && w.open_access.oa_url) || null, cited: w.cited_by_count}; },
+  async openalex(q) { const r = await getJSON('https://api.openalex.org/works?per_page=20&search=' + encodeURIComponent(q) + this.oaQ()); return (r.results || []).map(this.mapOA); },
+  async work(doi) { return getJSON('https://api.openalex.org/works/doi:' + doi + this.oaQ(true)); },
+  async related(doi) { const w = await this.work(doi); const ids = (w.related_works || []).slice(0, 25).map(u => u.split('/').pop()); if (!ids.length) return []; const r = await getJSON('https://api.openalex.org/works?per_page=25&filter=openalex:' + ids.join('|') + this.oaQ()); return (r.results || []).map(this.mapOA); },
+  async citedBy(doi) { const w = await this.work(doi); const id = String(w.id).split('/').pop(); const r = await getJSON('https://api.openalex.org/works?per_page=25&sort=cited_by_count:desc&filter=cites:' + id + this.oaQ()); return (r.results || []).map(this.mapOA); },
+  async unpaywall(doi) { const r = await getJSON('https://api.unpaywall.org/v2/' + doi + '?email=' + encodeURIComponent(settings.email)); const b = r.best_oa_location; return b ? (b.url_for_pdf || b.url || b.url_for_landing_page) : null; }
+};
+/* ---------- Semantic Scholar ---------- */
+const S2 = {
+  async j(url, opt = {}) {
+    let r; try { r = await fetch(url, opt); } catch (e) { throw new Error(NET_ERR); }
+    if (r.status === 429) throw new Error('Semantic Scholar ist gerade ausgelastet – bitte in einer Minute nochmal (mit kostenlosem Schlüssel passiert das seltener).');
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('Semantic Scholar meldet Fehler ' + r.status);
+    return r.json();
+  },
+  hdr(json) { const h = {}; if (json) h['Content-Type'] = 'application/json'; if (settings.s2Key) h['x-api-key'] = settings.s2Key; return h; },
+  F: 'title,authors,year,venue,externalIds,abstract,openAccessPdf,citationCount,publicationDate',
+  map(p) { const doi = (p.externalIds && p.externalIds.DOI) || '';
+    return {src: 'Semantic Scholar', title: p.title || '(ohne Titel)', creators: (p.authors || []).map(a => { const s = String(a.name || '').split(' '); return {creatorType: 'author', lastName: s.slice(-1)[0], firstName: s.slice(0, -1).join(' ')}; }),
+      journal: p.venue || '', year: p.year ? String(p.year) : '', date: p.publicationDate || (p.year ? String(p.year) : ''), doi, url: doi ? 'https://doi.org/' + doi : 'https://www.semanticscholar.org/paper/' + p.paperId,
+      abstract: p.abstract || '', oa: (p.openAccessPdf && p.openAccessPdf.url) || null, cited: p.citationCount}; },
+  async ids(dois) { const r = await this.j('https://api.semanticscholar.org/graph/v1/paper/batch?fields=paperId', {method: 'POST', headers: this.hdr(true), body: JSON.stringify({ids: dois.slice(0, 100).map(d => 'DOI:' + d)})}); return (r || []).filter(Boolean).map(p => p.paperId); },
+  async recommend(dois) {
+    const pos = await this.ids(dois); if (!pos.length) throw new Error('Semantic Scholar kennt keines dieser Papers.');
+    const r = await this.j('https://api.semanticscholar.org/recommendations/v1/papers?limit=30&fields=' + this.F, {method: 'POST', headers: this.hdr(true), body: JSON.stringify({positivePaperIds: pos, negativePaperIds: []})});
+    return ((r && r.recommendedPapers) || []).map(p => this.map(p));
+  },
+  async tldr(doi) { const r = await this.j('https://api.semanticscholar.org/graph/v1/paper/DOI:' + doi + '?fields=tldr', {headers: this.hdr(false)}); return (r && r.tldr && r.tldr.text) || ''; }
+};
+
+/* ---------- Zitations-Karte (OpenAlex) ---------- */
+const wid = u => String(u || '').split('/').pop();
+async function buildMap(collKey) {
+  const its = S.items.filter(i => inColl(i, collKey) && i.doi);
+  if (its.length < 2) throw new Error('Für die Karte braucht der Ordner mindestens zwei Papers mit DOI.');
+  const sel = 'id,doi,display_name,publication_year,publication_date,referenced_works,cited_by_count,authorships,primary_location,abstract_inverted_index,open_access';
+  const q = Disc.oaQ();
+  let works = [];
+  for (let i = 0; i < its.length; i += 50) { const r = await getJSON('https://api.openalex.org/works?per_page=50&select=' + sel + '&filter=doi:' + its.slice(i, i + 50).map(x => encodeURIComponent(x.doi.toLowerCase())).join('|') + q); works = works.concat(r.results || []); }
+  if (works.length < 2) throw new Error('OpenAlex kennt zu wenige Papers aus diesem Ordner.');
+  const lib = new Set(works.map(w => wid(w.id)));
+  const refN = {}; works.forEach(w => (w.referenced_works || []).forEach(u => { const k = wid(u); if (!lib.has(k)) refN[k] = (refN[k] || 0) + 1; }));
+  const ids = [...lib]; let citing = [];
+  for (let i = 0; i < ids.length; i += 50) { const r = await getJSON('https://api.openalex.org/works?per_page=100&sort=cited_by_count:desc&select=' + sel + '&filter=cites:' + ids.slice(i, i + 50).join('|') + q); citing = citing.concat(r.results || []); }
+  const citeN = {}, citeW = {};
+  citing.forEach(w => { const k = wid(w.id); if (lib.has(k)) return; citeN[k] = (w.referenced_works || []).filter(u => lib.has(wid(u))).length; citeW[k] = w; });
+  const topRef = Object.entries(refN).sort((a, b) => b[1] - a[1]).slice(0, 12).map(e => e[0]);
+  let refW = []; if (topRef.length) { const r = await getJSON('https://api.openalex.org/works?per_page=50&select=' + sel + '&filter=openalex:' + topRef.join('|') + q); refW = r.results || []; }
+  const topCite = Object.keys(citeN).sort((a, b) => citeN[b] - citeN[a] || citeW[b].cited_by_count - citeW[a].cited_by_count).slice(0, 12).map(k => citeW[k]);
+  const nodes = [];
+  works.forEach(w => nodes.push({id: wid(w.id), kind: 'lib', w, n: 0}));
+  refW.sort((a, b) => refN[wid(b.id)] - refN[wid(a.id)]).forEach(w => nodes.push({id: wid(w.id), kind: 'ref', w, n: refN[wid(w.id)]}));
+  topCite.forEach(w => nodes.push({id: wid(w.id), kind: 'cite', w, n: citeN[wid(w.id)]}));
+  const set = new Set(nodes.map(n => n.id)), edges = [];
+  nodes.forEach(n => (n.w.referenced_works || []).forEach(u => { const t = wid(u); if (set.has(t)) edges.push([n.id, t]); }));
+  nodes.forEach(n => { n.r = Disc.mapOA(n.w); n.year = n.w.publication_year || 2000; n.cited = n.w.cited_by_count || 0; n.lib = n.kind === 'lib' ? inLib(n.r) : null; });
+  // Layout: x = Jahr; drei Bänder: Grundlagen oben, deine Papers Mitte, neuere Arbeiten unten
+  const ys = nodes.map(n => n.year), y0 = Math.min(...ys), y1 = Math.max(...ys), span = Math.max(1, y1 - y0);
+  const band = {ref: [0.08, 0.3], lib: [0.4, 0.6], cite: [0.7, 0.92]};
+  ['ref', 'lib', 'cite'].forEach(k => {
+    const grp = nodes.filter(n => n.kind === k).sort((a, b) => a.year - b.year), [lo, hi] = band[k];
+    grp.forEach((n, ix) => { n.x = 0.06 + 0.88 * (n.year - y0) / span; n.y = lo + (hi - lo) * ((ix * 0.618) % 1); });
+    for (let it = 0; it < 120; it++) for (let i = 0; i < grp.length; i++) for (let j = i + 1; j < grp.length; j++) {
+      const A = grp[i], B = grp[j], dx = Math.abs(A.x - B.x), dy = B.y - A.y;
+      if (dx < 0.07 && Math.abs(dy) < 0.075) { const push = (0.075 - Math.abs(dy)) / 2 * (dy >= 0 ? 1 : -1) || 0.01; A.y = Math.min(hi, Math.max(lo, A.y - push)); B.y = Math.min(hi, Math.max(lo, B.y + push)); }
+    }
+  });
+  return {nodes, edges, y0, y1, coll: collKey};
+}
+let mapRO = null;
+function drawMap() {
+  const fig = $('#mapFig'), m = ui.disc.map; if (!fig || !m) return;
+  if (mapRO) mapRO.disconnect();
+  const draw = () => {
+    const W = fig.clientWidth, H = fig.clientHeight, padB = 28, byId = Object.fromEntries(m.nodes.map(n => [n.id, n]));
+    const X = n => n.x * W, Y = n => n.y * (H - padB), R = n => Math.min(16, 5 + 2.6 * Math.log10(n.cited + 1));
+    const col = {lib: 'var(--acc)', ref: 'var(--muted)', cite: 'var(--ok)'};
+    const span = m.y1 - m.y0, step = span > 30 ? 10 : span > 12 ? 5 : span > 5 ? 2 : 1, ticks = [];
+    for (let y = Math.ceil(m.y0 / step) * step; y <= m.y1; y += step) ticks.push(y);
+    const tx = y => (0.06 + 0.88 * (y - m.y0) / Math.max(1, span)) * W;
+    const placed = [], labels = [];
+    m.nodes.filter(n => n.kind === 'lib' || n.id === ui.disc.mapSel).forEach(n => {
+      const t = (n.r.creators[0] ? n.r.creators[0].lastName : '') + ' ' + n.year, w = t.length * 6.6, x = X(n) + R(n) + 4, y = Y(n) + 4;
+      const box = [x, y - 11, x + w, y + 3];
+      if (x + w > W - 4 || W < 520) return;
+      if (placed.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))) return;
+      placed.push(box); labels.push(`<text x="${x}" y="${y}" font-size="12" fill="var(--ink)" stroke="var(--bg)" stroke-width="3" paint-order="stroke" pointer-events="none">${esc(t)}</text>`);
+    });
+    fig.querySelector('svg').innerHTML =
+      ticks.map(y => `<line x1="${tx(y)}" x2="${tx(y)}" y1="0" y2="${H - padB}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${tx(y)}" y="${H - 9}" font-size="12" fill="var(--muted)" text-anchor="middle">${y}</text>`).join('') +
+      m.edges.map(([a, b]) => { const A = byId[a], B = byId[b]; const hi = ui.disc.mapSel && (a === ui.disc.mapSel || b === ui.disc.mapSel); const mx = (X(A) + X(B)) / 2, my = (Y(A) + Y(B)) / 2 - Math.min(60, Math.abs(X(A) - X(B)) * 0.15); return `<path d="M${X(A)},${Y(A)} Q${mx},${my} ${X(B)},${Y(B)}" fill="none" stroke="${hi ? 'var(--acc)' : 'light-dark(#d5d3cc,#38403f)'}" stroke-width="${hi ? 1.8 : 1}"/>`; }).join('') +
+      m.nodes.map(n => `<g class="nd" data-mnode="${esc(n.id)}"><title>${esc(n.r.title)} (${n.year})</title><circle cx="${X(n)}" cy="${Y(n)}" r="${R(n) + 6}" fill="transparent"/><circle cx="${X(n)}" cy="${Y(n)}" r="${R(n)}" fill="${n.kind === 'lib' ? col.lib : 'var(--bg)'}" stroke="${col[n.kind]}" stroke-width="${n.id === ui.disc.mapSel ? 3.5 : 2}"/></g>`).join('') +
+      labels.join('');
+  };
+  mapRO = new ResizeObserver(draw); mapRO.observe(fig); draw();
+}
+
+/* ---------- KI (Claude) ---------- */
+const AI = {
+  async ask(content, max = 2000) {
+    if (!settings.aiKey) throw new Error('Für die KI-Funktionen trage zuerst in den Einstellungen einen Claude-API-Schlüssel ein.');
+    let r; try { r = await fetch('https://api.anthropic.com/v1/messages', {method: 'POST', headers: {'content-type': 'application/json', 'x-api-key': settings.aiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'},
+      body: JSON.stringify({model: settings.aiModel || 'claude-sonnet-5-5', max_tokens: max, messages: [{role: 'user', content}]})}); } catch (e) { throw new Error(NET_ERR); }
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (r.status === 401) throw new Error('Claude-Schlüssel ungültig – bitte in den Einstellungen prüfen.');
+    if (!r.ok) throw new Error('KI-Fehler ' + r.status + (j.error && j.error.message ? ': ' + j.error.message : ''));
+    return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim().replace(/^```(?:html)?\s*/i, '').replace(/```\s*$/, '');
+  },
+  meta(i) { return `Titel: ${i.title}\nAutoren: ${authorList(i).join('; ')}\nZeitschrift: ${i.journal}\nJahr: ${i.year}${i.doi ? '\nDOI: ' + i.doi : ''}`; },
+  async summarize(i) {
+    const pdf = pdfsOf(i)[0]; let doc = null;
+    if (pdf) { try { const u = await store().pdfUrl(pdf); if (u) { const buf = await (await fetch(u)).arrayBuffer(); if (buf.byteLength < 30e6) doc = b64(buf); } } catch (e) {} }
+    if (!doc && !i.abstract) throw new Error('Für die Zusammenfassung braucht der Eintrag ein PDF oder ein Abstract.');
+    const prompt = `Du hilfst einem Physiotherapeuten, eine Studie auszuwerten. Fasse sie auf Deutsch zusammen, sachlich und knapp.
+Gliedere exakt mit diesen Überschriften als <h3>: Fragestellung · Studiendesign & Teilnehmende · Intervention & Vergleich · Ergebnisse · Bedeutung für meine Praxis · Kritik & offene Fragen.
+Unter jede Überschrift kommen <p> oder <ul><li>. Nenne Zahlen (Teilnehmerzahl, Dauer, Dosierung, Effekte, Konfidenzintervalle) nur, wenn sie im Text stehen. Erfinde nichts; fehlt eine Angabe, schreibe „nicht angegeben“.
+${doc ? 'Grundlage ist das beigefügte PDF.' : 'Grundlage ist nur das Abstract – weise in „Kritik & offene Fragen“ darauf hin.'}
+Gib nur das HTML aus, ohne Codeblock und ohne Einleitung.
+
+${this.meta(i)}${doc ? '' : '\n\nAbstract:\n' + i.abstract}`;
+    const content = doc ? [{type: 'document', source: {type: 'base64', media_type: 'application/pdf', data: doc}}, {type: 'text', text: prompt}] : [{type: 'text', text: prompt}];
+    const html = await this.ask(content, 2500);
+    return `<p><em>KI-Zusammenfassung (Claude, ${doc ? 'aus dem PDF' : 'nur aus dem Abstract'}) vom ${today()} – bitte am Original prüfen.</em></p>` + clean(html);
+  },
+  async query(question) {
+    return this.ask([{type: 'text', text: `Formuliere aus dieser klinischen Frage eines Physiotherapeuten eine PubMed-Suchanfrage auf Englisch. Nutze PICO, MeSH-Begriffe mit [MeSH] und Freitext-Synonyme mit [tiab], verknüpft mit AND/OR und Klammern. Halte sie so knapp, dass sie 20–300 Treffer liefert. Gib nur die Suchanfrage aus, ohne Erklärung.\n\nFrage: ${question}`}], 400);
+  },
+  async overview(collKey) {
+    const its = S.items.filter(i => inColl(i, collKey)).slice(0, 30);
+    if (!its.length) throw new Error('Der Ordner ist leer.');
+    const list = its.map((i, ix) => `[${ix + 1}] ${firstAuthorLast(i)} ${i.year} – ${i.title} (${i.journal})${isRead(i) ? ' [gelesen]' : ''}\nAbstract: ${(i.abstract || 'keins').slice(0, 1500)}${notesOf(i).length ? '\nMeine Notizen: ' + notesOf(i).map(n => strip(n.html)).join(' ').slice(0, 900) : ''}`).join('\n\n');
+    const html = await this.ask([{type: 'text', text: `Erstelle für einen Physiotherapeuten auf Deutsch eine kompakte Übersicht der Literatur im Ordner „${collPath(collKey)}“.
+Gliederung mit <h3>: Kernaussagen (3–6 Punkte) · Was die Studien zeigen (nach Behandlungsansatz gruppiert) · Widersprüche & Lücken · Für die Praxis.
+Verweise auf Studien mit [Erstautor Jahr]. Nutze ausschließlich die folgenden Angaben und erfinde nichts. Wo nur wenige oder schwache Daten vorliegen, sag das deutlich.
+Gib nur HTML (<h3>, <p>, <ul>, <li>) aus, ohne Codeblock.
+
+${list}`}], 3000);
+    return clean(html);
+  }
+};
+function b64(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+
+const EX = ['frozen shoulder exercise therapy', 'adhesive capsulitis manual therapy', 'rotator cuff tendinopathy loading', 'low back pain motor control', 'ACL return to sport criteria'];
+
+/* ---------- Notizen säubern ---------- */
+const OK_TAGS = new Set(['P','BR','B','STRONG','I','EM','U','UL','OL','LI','H1','H2','H3','H4','BLOCKQUOTE','A','SPAN','DIV','SUP','SUB','CODE','PRE','TABLE','TBODY','TR','TD','TH']);
+function clean(html) {
+  const doc = new DOMParser().parseFromString('<div>' + (html || '') + '</div>', 'text/html');
+  const walk = el => { [...el.children].forEach(ch => { if (!OK_TAGS.has(ch.tagName)) { if (['SCRIPT','STYLE','IFRAME','OBJECT','IMG','SVG'].includes(ch.tagName)) ch.remove(); else { walk(ch); ch.replaceWith(...ch.childNodes); } return; }
+    [...ch.attributes].forEach(a => { if (!(ch.tagName === 'A' && a.name === 'href' && /^https?:/i.test(a.value))) ch.removeAttribute(a.name); }); walk(ch); }); };
+  const root = doc.body.firstChild; walk(root); return root.innerHTML;
+}
+const NOTE_TPL = '<h3>Fragestellung</h3><p><br></p><h3>Studiendesign &amp; Teilnehmende</h3><p><br></p><h3>Intervention &amp; Vergleich</h3><p><br></p><h3>Ergebnisse</h3><p><br></p><h3>Bedeutung für meine Praxis</h3><p><br></p><h3>Kritik &amp; offene Fragen</h3><p><br></p>';
+
+/* ---------- Ansichten ---------- */
+const VIEWS = [['unread', 'Ungelesen', 'd-unread'], ['read', 'Gelesen', 'd-read'], ['missing', 'PDF fehlt', 'd-miss'], ['req', 'Angefragt', 'd-req'], ['all', 'Alle Einträge', 'd-all']];
+const viewFilter = {unread: i => !isRead(i), read: isRead, missing: i => !hasPdf(i), req: isReq, all: () => true};
+function viewItems() {
+  let arr = ui.view === 'coll' ? S.items.filter(i => inColl(i, ui.coll)) : S.items.filter(viewFilter[ui.view]);
+  if (ui.view === 'coll' || ui.view === 'all') { if (ui.filt === 'unread') arr = arr.filter(i => !isRead(i)); else if (ui.filt === 'read') arr = arr.filter(isRead); }
+  if (ui.q) { const q = ui.q.toLowerCase(); arr = arr.filter(i => (i.title + ' ' + authorList(i).join(' ') + ' ' + i.journal + ' ' + i.year + ' ' + i.tags.join(' ') + ' ' + notesOf(i).map(n => strip(n.html)).join(' ')).toLowerCase().includes(q)); }
+  const by = {added: (a, b) => String(b.dateAdded).localeCompare(String(a.dateAdded)), year: (a, b) => (b.year || '0').localeCompare(a.year || '0'), title: (a, b) => a.title.localeCompare(b.title, 'de'), req: (a, b) => reqDate(a).localeCompare(reqDate(b))};
+  return arr.slice().sort(ui.view === 'req' ? by.req : by[ui.sort]);
+}
+function counts(key) { const arr = S.items.filter(i => inColl(i, key)); return {n: arr.length, u: arr.filter(i => !isRead(i)).length}; }
+const kids = p => S.collections.filter(c => (c.parent || null) === p).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+function treeHTML(parent, depth) {
+  return kids(parent).map(c => {
+    const has = S.collections.some(x => x.parent === c.key), open = !!ui.open[c.key], {n, u} = counts(c.key);
+    return `<li><div class="node${ui.view === 'coll' && ui.coll === c.key ? ' on' : ''}" draggable="true" data-coll="${esc(c.key)}" style="--d:${depth}" title="${esc(c.name)}">
+      <button class="car" data-tog="${esc(c.key)}" ${has ? '' : 'disabled tabindex="-1"'} aria-label="${open ? 'Zuklappen' : 'Aufklappen'}">${has ? (open ? '▾' : '▸') : ''}</button>
+      <span class="nm" data-pick="${esc(c.key)}">${esc(c.name)}</span>
+      <span class="cnt">${n || ''}${u ? ` · <b>${u}</b>` : ''}</span>
+      <span class="acts"><button data-addsub="${esc(c.key)}" title="Unterordner anlegen" aria-label="Unterordner anlegen">+</button><button data-ren="${esc(c.key)}" title="Umbenennen" aria-label="Umbenennen">✎</button><button data-del="${esc(c.key)}" title="Löschen" aria-label="Löschen">×</button></span>
+    </div>${has && open ? `<ul>${treeHTML(c.key, depth + 1)}</ul>` : ''}</li>`;
+  }).join('');
+}
+function renderSide() {
+  $('#side').innerHTML = `<div class="sh" style="padding-top:2px">Leseliste</div><ul class="views">${VIEWS.map(([k, l, d]) => { const n = S.items.filter(viewFilter[k]).length; const late = k === 'req' ? S.items.filter(i => isReq(i) && daysSince(reqDate(i) || today()) >= settings.remindDays).length : 0;
+      return `<li><div class="vw${ui.view === k ? ' on' : ''}" data-view="${k}" tabindex="0"><span class="dot ${d}"></span><span class="nm">${l}</span><span class="cnt">${late ? `<b style="color:var(--warn)">${late} fällig</b> · ` : ''}${n}</span></div></li>`; }).join('')}</ul>
+    <div class="sh" data-rootdrop="1">Ordner <button class="ghost" data-addsub="" title="Neuen Hauptordner anlegen">+ Ordner</button></div>
+    <ul class="tree">${treeHTML(null, 0) || '<li class="hint">Noch keine Ordner. Lege oben einen an oder übernimm die Startstruktur in den Einstellungen.</li>'}</ul>
+    <p class="hint">Doppelklick benennt um. Ordner per Ziehen verschieben (auf „Ordner“ ziehen = Hauptebene). Paper auf einen Ordner ziehen verschiebt es, mit gedrückter Alt- oder Strg-Taste wird es zusätzlich abgelegt.</p>`;
+}
+function rowHTML(i) {
+  const r = isRead(i), pdf = hasPdf(i), q = isReq(i), d = q ? daysSince(reqDate(i) || today()) : 0, nn = notesOf(i).length;
+  return `<article class="row${ui.sel === i.key ? ' on' : ''}${r ? ' read' : ''}" draggable="true" data-item="${esc(i.key)}" tabindex="0">
+    <button class="chk${r ? ' on' : ''}" data-rtog="${esc(i.key)}" title="${r ? 'Als ungelesen markieren' : 'Als gelesen bestätigen'}" aria-label="${r ? 'Als ungelesen markieren' : 'Als gelesen bestätigen'}"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div><h3>${esc(i.title)}</h3><p class="meta">${esc([authorsShort(i), i.year, i.journal].filter(Boolean).join(' · '))}</p>
+    <p class="chips">${pdf ? '' : '<span class="chip miss">PDF fehlt</span>'}${q ? `<span class="chip req${d >= settings.remindDays ? ' late' : ''}">angefragt · vor ${d} ${d === 1 ? 'Tag' : 'Tagen'}</span>` : ''}${nn ? `<span class="chip">${nn} ${nn === 1 ? 'Notiz' : 'Notizen'}</span>` : ''}</p></div></article>`;
+}
+function renderList() {
+  if (ui.tab === 'disc') { $('#list').innerHTML = discHTML(); if (ui.disc.map && !ui.disc.loading) drawMap(); return; }
+  const arr = viewItems();
+  const title = ui.view === 'coll' ? (collByKey(ui.coll) || {}).name || 'Ordner' : VIEWS.find(v => v[0] === ui.view)[1];
+  const sub = ui.view === 'coll' ? collPath(ui.coll) : {unread: 'Alles, was du noch nicht als gelesen bestätigt hast', read: 'Von dir bestätigt', missing: 'Einträge ohne Volltext – hier PDFs nachreichen', req: 'Beim Autor angefragt, PDF noch nicht da', all: 'Deine ganze Bibliothek'}[ui.view];
+  $('#list').innerHTML = `<div class="lh"><h1>${esc(title)}</h1><p class="sub">${esc(sub)} · ${arr.length} ${arr.length === 1 ? 'Eintrag' : 'Einträge'}</p>
+    <div class="lrow"><input type="search" id="q" placeholder="In Titel, Autoren und Notizen suchen" value="${esc(ui.q)}" aria-label="Suchen">
+    ${ui.view === 'coll' || ui.view === 'all' ? `<div class="seg">${[['all', 'Alle'], ['unread', 'Ungelesen'], ['read', 'Gelesen']].map(([k, l]) => `<button data-filt="${k}" class="${ui.filt === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
+    ${ui.view === 'req' ? '' : `<select id="sort" aria-label="Sortierung">${[['added', 'Zuletzt hinzugefügt'], ['year', 'Jahr'], ['title', 'Titel']].map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</div>
+    ${ui.view === 'coll' ? `<div class="tools"><button class="sm" data-recs>Neues für diesen Ordner</button><button class="sm" data-map>Zitations-Karte</button><button class="sm" data-aiov>KI-Übersicht</button></div>` : ''}</div>
+    ${ui.view === 'missing' && settings.mode === 'zotero' ? '<p class="demo" style="color:var(--acc);background:var(--accs)">Tipp: In der Zotero-App alle Einträge markieren (Strg+A), Rechtsklick → „Volltext finden“. Die App lädt alle frei verfügbaren PDFs auf einmal – ohne Browser-Sperre. Danach hier auf ↻ klicken.</p>' : ''}
+    ${settings.mode === 'demo' ? '<p class="demo">Demo-Modus: Alle Einträge sind erfundene Beispiele. Verbinde in den Einstellungen deine Zotero-Bibliothek.</p>' : ''}
+    <div class="rows">${arr.map(rowHTML).join('') || `<p class="empty">${!S.items.length ? 'Noch keine Papers – speichere welche mit der Zotero-Browser-Erweiterung oder über „Entdecken“.' : ui.view === 'unread' ? 'Alles gelesen – stark.' : 'Hier ist noch nichts.'}</p>`}</div>`;
+}
+function collOptions(sel, exclude = []) {
+  const out = []; const walk = (p, d) => kids(p).forEach(c => { if (!exclude.includes(c.key)) out.push(`<option value="${esc(c.key)}" ${sel === c.key ? 'selected' : ''}>${' '.repeat(d)}${esc(c.name)}</option>`); walk(c.key, d + 1); }); walk(null, 0); return out.join('');
+}
+function reqText(i) {
+  const last = firstAuthorLast(i), name = settings.myName || '[Dein Name]';
+  if (ui.reqLang === 'de') return `Betreff: Anfrage Volltext – „${i.title}“\n\nSehr geehrte/r Dr. ${last},\n\nich bin Physiotherapeut und bin auf Ihren Artikel „${i.title}“ (${[i.journal, i.year].filter(Boolean).join(', ')}) gestoßen. Leider habe ich keinen Zugang zum Volltext. Wären Sie so freundlich, mir eine Kopie (PDF) für mein persönliches Studium zukommen zu lassen?\n\nVielen Dank im Voraus und freundliche Grüße\n${name}`;
+  return `Subject: Full-text request – "${i.title}"\n\nDear Dr. ${last},\n\nI am a physiotherapist and came across your article "${i.title}" (${[i.journal, i.year].filter(Boolean).join(', ')}). Unfortunately, I do not have access to the full text. Would you be willing to share a copy (PDF) with me for my personal study?\n\nThank you very much in advance.\n\nKind regards,\n${name}`;
+}
+function renderDetail() {
+  flushNote();
+  const el = $('#detail'), i = S.items.find(x => x.key === ui.sel);
+  el.classList.toggle('show', !!i && ui.tab === 'lib');
+  if (ui.tab === 'disc') { el.innerHTML = ''; return; }
+  if (!i) { el.innerHTML = '<p class="empty" style="padding-top:20vh">Wähle links ein Paper aus, um PDF, Notizen und Lesestatus zu sehen.</p>'; return; }
+  const r = isRead(i), pdfs = pdfsOf(i), q = i.tags.includes(settings.tagReq), rd = reqDate(i), ns = notesOf(i);
+  let cur = ui.newNote ? null : (ns.find(n => n.key === ui.noteKey) || ns[0] || null); ui.noteKey = cur ? cur.key : null;
+  const z = settings.mode === 'zotero';
+  el.innerHTML = `<div class="card">
+    <button class="back" data-close>← Zurück zur Liste</button>
+    <p class="kind">${esc({journalArticle: 'Zeitschriftenartikel', report: 'Bericht / Leitlinie', book: 'Buch', bookSection: 'Buchkapitel', webpage: 'Webseite', document: 'Dokument', thesis: 'Abschlussarbeit', attachment: 'PDF'}[i.itemType] || i.itemType)}${i.year ? ' · ' + esc(i.year) : ''}</p>
+    <h2>${esc(i.title)}</h2>
+    <p class="auth">${esc(authorList(i).join('; ')) || '<span class="meta">Keine Autoren angegeben</span>'}</p>
+    <p class="src">${esc(i.journal)}${i.doi ? ` · <a href="https://doi.org/${esc(i.doi)}" target="_blank" rel="noopener">DOI ${esc(i.doi)}</a>` : ''}${!i.doi && i.url ? ` · <a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">Quelle</a>` : ''}</p>
+    <div class="status">${r ? `<button class="big isread" data-rtog="${esc(i.key)}">✓ Gelesen</button><p>Bestätigt. Klick setzt es zurück auf ungelesen.</p>` : `<button class="big primary" data-rtog="${esc(i.key)}">Als gelesen bestätigen</button><p>Steht in deiner Leseliste. Tastenkürzel: G</p>`}</div>
+    <div class="sec"><h4>Volltext</h4>
+      ${pdfs.length ? `<div class="btns">${pdfs.map(a => `<span class="btns"><button class="primary" data-openpdf="${esc(a.key)}">PDF öffnen${pdfs.length > 1 ? ' – ' + esc(a.title) : ''}</button>${z ? `<a class="sm" href="zotero://open-pdf/library/items/${esc(a.key)}">in der Zotero-App öffnen</a>` : ''}${a.parent !== i.key || a.key === i.key ? '' : `<button class="ghost sm danger" data-delatt="${esc(a.key)}" title="Dieses PDF entfernen">PDF entfernen</button>`}</span>`).join('')}</div>
+        <label class="dz" data-pdfdrop="${esc(i.key)}" style="margin-top:12px;padding:12px">Weiteres PDF anhängen: hierher ziehen oder <b>auswählen</b><input type="file" accept="application/pdf,.pdf" data-pdfin="${esc(i.key)}"></label>`
+      : `<label class="dz" data-pdfdrop="${esc(i.key)}"><b>PDF hierher ziehen</b> oder klicken zum Auswählen<br><span style="font-size:13px">z. B. das PDF, das dir ein Autor geschickt hat – es wird in Zotero angehängt</span><input type="file" accept="application/pdf,.pdf" data-pdfin="${esc(i.key)}"></label>
+        <div class="btns"><button data-unpay="${esc(i.key)}" ${i.doi ? '' : 'disabled title="Dafür braucht der Eintrag eine DOI"'}>Freie Version suchen</button>
+        ${q ? `<span class="chip req${daysSince(rd || today()) >= settings.remindDays ? ' late' : ''}">angefragt am ${esc(rd || '?')}</span><button class="ghost sm" data-unreq="${esc(i.key)}">Anfrage zurücksetzen</button><button class="ghost sm" data-reqopen>Mail-Vorlage</button>` : `<button data-reqopen>Beim Autor anfragen</button>`}</div>
+        ${(() => { const u = (ui.oaFind && ui.oaFind.key === i.key && ui.oaFind.url) || oaLink(i);
+          if (u) return `<div class="box"><p class="ok-t">Frei verfügbares PDF vorhanden</p><div class="btns" style="margin:8px 0"><button class="primary sm" data-autoatt="${esc(i.key)}">Automatisch anhängen</button><a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">PDF im Browser öffnen</a></div>
+            <p class="meta">Klappt das automatische Anhängen nicht (manche Verlage blockieren das), öffne das PDF, speichere es und zieh es oben ins Feld. Oder in der Zotero-App: Rechtsklick auf den Eintrag → „Volltext finden“ – das holt es ohne Umweg.</p></div>`;
+          return ui.oaFind && ui.oaFind.key === i.key ? '<div class="box"><p>Keine frei zugängliche Version bei Unpaywall gefunden. Eine Anfrage beim Autor ist der nächste Schritt.</p></div>' : ''; })()}
+        ${ui.reqOpen ? `<div class="box"><div class="btns" style="justify-content:space-between"><div class="seg"><button data-rlang="en" class="${ui.reqLang === 'en' ? 'on' : ''}">Englisch</button><button data-rlang="de" class="${ui.reqLang === 'de' ? 'on' : ''}">Deutsch</button></div><span class="meta">Adresse des Autors steht meist im PDF-Kopf oder auf der Verlagsseite</span></div>
+          <textarea id="reqTxt" aria-label="Mail-Vorlage">${esc(reqText(i))}</textarea>
+          <div class="btns"><button data-copyreq>Text kopieren</button><a href="mailto:?subject=${encodeURIComponent(reqText(i).split('\n')[0].replace(/^(Subject|Betreff):\s*/, ''))}&body=${encodeURIComponent(reqText(i).split('\n').slice(2).join('\n'))}" id="mailLnk">im Mailprogramm öffnen</a>${q ? '' : `<button class="primary" data-setreq="${esc(i.key)}">Als angefragt markieren</button>`}</div></div>` : ''}`}
+      <form class="aiq" data-linkform="${esc(i.key)}" style="margin-top:12px"><input type="url" name="u" placeholder="Oder Link zu einem PDF einfügen" aria-label="PDF-Link" style="font-size:15px"><button type="submit">PDF über Link anhängen</button></form>
+    </div>
+    <div class="sec"><h4>Ordner</h4>
+      <div class="fchips">${i.collections.filter(collByKey).map(k => `<span class="fchip" title="${esc(collPath(k))}">${esc(collByKey(k).name)}<button data-rmcoll="${esc(k)}" aria-label="Aus Ordner entfernen">×</button></span>`).join('') || '<span class="meta">Noch in keinem Ordner.</span>'}</div>
+      <div class="addf"><select id="addColl" aria-label="Ordner hinzufügen"><option value="">Zu Ordner hinzufügen …</option>${collOptions(null, i.collections)}</select></div>
+    </div>
+    <div class="sec"><h4>Notizen</h4>
+      <div class="ntabs">${ns.map((n, ix) => `<button class="ntab${n === cur ? ' on' : ''}" data-note="${esc(n.key)}">${esc(strip(n.html).slice(0, 26) || 'Notiz ' + (ix + 1))}</button>`).join('')}<button class="ntab add" data-newnote>+ Neue Notiz</button></div>
+      <div class="tb"><button data-cmd="bold" title="Fett"><b>F</b></button><button data-cmd="italic" title="Kursiv"><i>K</i></button><button data-cmd="h3">Überschrift</button><button data-cmd="insertUnorderedList">• Liste</button><button data-cmd="insertOrderedList">1. Liste</button><button data-tpl title="Gliederung für Studien einfügen">Vorlage einfügen</button><button data-aisum title="Claude füllt die Vorlage aus PDF oder Abstract aus">KI: zusammenfassen</button>${cur ? '<button data-delnote class="danger">Löschen</button>' : ''}<span class="nsave" id="nsave">${cur ? 'Gespeichert' : ''}</span></div>
+      <div class="ed" id="ed" contenteditable="true" data-ph="Deine Notizen zu diesem Paper … wird automatisch gespeichert.">${cur ? clean(cur.html) : ''}</div>
+    </div>
+    <div class="sec"><h4>Weiterlesen</h4><div class="btns">
+      <button data-rel="related" ${i.doi ? '' : 'disabled'}>Ähnliche Arbeiten</button><button data-rel="cited" ${i.doi ? '' : 'disabled'}>Wer zitiert das?</button><button data-tldr ${i.doi ? '' : 'disabled'}>Kurzfassung in einem Satz</button></div>
+      <div class="btns" style="margin-top:10px"><a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(i.title)}" target="_blank" rel="noopener">In PubMed suchen</a><a href="https://inciteful.xyz/" target="_blank" rel="noopener">Inciteful</a><a href="https://pedro.org.au/" target="_blank" rel="noopener">PEDro</a></div>
+      ${ui.tldr && ui.tldr.key === i.key ? `<div class="box"><p>${esc(ui.tldr.text || 'Semantic Scholar hat für dieses Paper keine Kurzfassung.')}</p>${ui.tldr.text ? '<p class="meta">KI-Kurzfassung von Semantic Scholar, auf Englisch</p>' : ''}</div>` : ''}
+      ${i.doi ? '' : '<p class="meta" style="margin-top:8px">Ähnliche Arbeiten und Kurzfassung brauchen eine DOI im Eintrag.</p>'}</div>
+    ${i.abstract ? `<div class="sec"><details><summary>Abstract</summary><p class="abs">${esc(i.abstract)}</p></details></div>` : ''}
+    <div class="sec"><h4>Eintrag</h4><div class="btns"><button class="danger" data-delitem="${esc(i.key)}">Paper löschen</button><span class="meta">${settings.mode === 'zotero' ? 'Landet im Papierkorb von Zotero und lässt sich dort wiederherstellen.' : 'Entfernt das Paper mit PDF und Notizen.'} Tastenkürzel: Entf</span></div></div>
+  </div>`;
+  el.scrollTop = 0;
+}
+function discHTML() {
+  const d = ui.disc; if (!d.target) d.target = ui.view === 'coll' ? ui.coll : null;
+  return `<div class="dwrap"><h1>Literatur entdecken</h1><p class="sub">Suche in PubMed oder OpenAlex. Treffer landen mit einem Klick im gewählten Ordner – als ungelesen.</p>
+    <form id="dform" class="dsearch"><div class="seg">${[['pubmed', 'PubMed'], ['openalex', 'OpenAlex']].map(([k, l]) => `<button type="button" data-src="${k}" class="${d.src === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <input id="dq" type="search" value="${esc(d.q)}" placeholder="z. B. frozen shoulder exercise therapy" aria-label="Suchbegriff"><button class="primary" type="submit">Suchen</button></form>
+    <form id="aiform" class="aiq"><input id="aiQ" type="text" value="${esc(d.aiQ || '')}" placeholder="Oder klinische Frage auf Deutsch, z. B. Was hilft in der schmerzhaften Phase der Frozen Shoulder?" aria-label="Klinische Frage"><button type="submit">KI: Suche formulieren</button></form>
+    <div class="ex">${EX.map(e => `<button class="chip btn" data-ex="${esc(e)}">${esc(e)}</button>`).join('')}</div>
+    <label class="target">Hinzufügen in <select id="dtarget"><option value="">ohne Ordner</option>${collOptions(d.target)}</select></label>
+    ${d.title ? `<p class="dtitle">${esc(d.title)}</p>` : ''}
+    ${d.map && !d.loading ? mapHTML() : ''}
+    <div>${d.map && !d.loading ? '' : d.loading ? '<p class="empty">Suche läuft …</p>' : d.err ? `<p class="empty bad-t">${esc(d.err)}</p>` : d.results.length ? d.results.map(resHTML).join('') : (d.title ? '<p class="empty">Keine Treffer.</p>' : '')}</div></div>`;
+}
+function mapHTML() {
+  const d = ui.disc, m = d.map, sel = m.nodes.find(n => n.id === d.mapSel);
+  const list = kind => m.nodes.filter(n => n.kind === kind).map(n => resHTML(n.r, d.results.indexOf(n.r))).join('') || '<p class="meta">Nichts gefunden.</p>';
+  return `<div class="legend"><span><i style="background:var(--acc)"></i>deine Papers</span><span><i style="border:2px solid var(--muted)"></i>ältere Grundlagen</span><span><i style="border:2px solid var(--ok)"></i>neuere Arbeiten</span><span>Größe = wie oft zitiert · links alt, rechts neu</span></div>
+    <div class="mapfig" id="mapFig"><svg role="img" aria-label="Zitations-Karte"></svg></div>
+    <div class="legend" style="margin-top:6px"><span>oben: Grundlagen</span><span>Mitte: deine Papers</span><span>unten: neuere Arbeiten</span></div>
+    ${sel ? `<div class="box">${resHTML(sel.r, d.results.indexOf(sel.r))}</div>` : '<p class="meta" style="margin-top:8px">Klick auf einen Punkt zeigt Details. Linien zeigen, wer wen zitiert.</p>'}
+    <div class="mapcols"><div><p class="dtitle">Grundlagen, auf die sich deine Papers stützen</p>${list('ref')}</div><div><p class="dtitle">Neuere Arbeiten, die deine Papers zitieren</p>${list('cite')}</div></div>`;
+}
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '');
+const inLib = r => S.items.find(i => (r.doi && i.doi && i.doi.toLowerCase() === r.doi.toLowerCase()) || (norm(i.title) && norm(i.title) === norm(r.title)));
+function resHTML(r, ix) {
+  const au = r.creators.map(c => c.lastName); const a = au.length > 2 ? au[0] + ' et al.' : au.join(' & ');
+  return `<article class="res"><h3><a href="${esc(safeUrl(r.url && r.url.startsWith('http') ? r.url : 'https://doi.org/' + r.doi))}" target="_blank" rel="noopener">${esc(r.title)}</a></h3>
+    <p class="meta">${esc([a, r.year, r.journal].filter(Boolean).join(' · '))}${r.cited != null ? ' · ' + esc(r.cited) + '× zitiert' : ''}</p>
+    <p class="chips">${r.oa ? `<a class="chip ok" href="${esc(safeUrl(r.oa))}" target="_blank" rel="noopener">frei verfügbar</a>` : ''}${r.why ? `<span class="chip req">${esc(r.why)}</span>` : ''}<span class="chip">${esc(r.src)}</span></p>
+    <div class="ract">${inLib(r) ? '<span class="chip ok">✓ in deiner Bibliothek</span>' : `<button class="primary sm" data-add="${ix}">Hinzufügen</button>`}${r.abstract !== '' || r.pmid ? `<button class="ghost sm" data-abs="${ix}">${r.showAbs ? 'Abstract ausblenden' : 'Abstract'}</button>` : ''}</div>
+    ${r.showAbs ? `<p class="abs">${esc(r.abstract == null ? 'Lädt …' : (r.abstract || 'Kein Abstract verfügbar.'))}</p>` : ''}</article>`;
+}
+function renderAll() {
+  $('#app').classList.toggle('wide', ui.tab === 'disc');
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  $('#modeLbl').innerHTML = settings.mode === 'zotero' ? 'Verbunden mit <b>Zotero' + (settings.username ? ' · ' + esc(settings.username) : '') + '</b>' : '<b>Demo-Modus</b>';
+  $('#reloadBtn').style.display = settings.mode === 'zotero' ? '' : 'none';
+  const qFocus = document.activeElement && document.activeElement.id === 'q', pos = qFocus ? document.activeElement.selectionStart : 0;
+  renderSide(); renderList(); renderDetail();
+  if (qFocus) { const q = $('#q'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
+}
+
+/* ---------- Notiz-Speicherung ---------- */
+let noteTimer = null, noteDirty = false, noteChain = Promise.resolve();
+function markDirty() { noteDirty = true; const s = $('#nsave'); if (s) s.textContent = 'Ungespeichert …'; clearTimeout(noteTimer); noteTimer = setTimeout(flushNote, 1000); }
+function flushNote() {
+  if (!noteDirty) return; noteDirty = false; clearTimeout(noteTimer);
+  const ed = $('#ed'); if (!ed) return;
+  const html = ed.innerHTML, item = ui.sel, key = ui.noteKey, isNew = ui.newNote || !key;
+  if (isNew && !strip(html)) return;
+  noteChain = noteChain.then(async () => {
+    const s = () => $('#nsave');
+    try {
+      if (s()) s().textContent = 'Speichert …';
+      if (isNew) { const n = await store().createNote(item, html); if (ui.sel === item) { ui.noteKey = n.key; ui.newNote = false; } }
+      else { const n = S.notes.find(x => x.key === key); if (n) await store().updateNote(n, html); }
+      if (s() && ui.sel === item) s().textContent = 'Gespeichert ✓';
+      renderList();
+    } catch (e) { toast('Notiz nicht gespeichert: ' + e.message, true); if (s()) s().textContent = 'Fehler beim Speichern'; }
+  });
+}
+
+/* ---------- Aktionen ---------- */
+const setTag = (it, tag, on) => store().updateItem(it, x => ({tags: on ? [...new Set([...x.tags, tag])] : x.tags.filter(t => t !== tag)}));
+const toggleRead = it => run(async () => { const on = !isRead(it); await setTag(it, settings.tagRead, on); toast(on ? 'Als gelesen bestätigt' : 'Zurück in die Leseliste'); });
+async function setReq(it, on) {
+  await store().updateItem(it, x => ({tags: on ? [...new Set([...x.tags, settings.tagReq])] : x.tags.filter(t => t !== settings.tagReq),
+    extra: (x.extra.replace(/^Angefragt:.*$\n?/m, '').trim() + (on ? '\nAngefragt: ' + today() : '')).trim()}));
+}
+async function upload(itKey, file) {
+  const it = S.items.find(x => x.key === itKey); if (!it) return;
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { toast('Bitte eine PDF-Datei wählen.', true); return; }
+  await run(async () => { await store().uploadPdf(it, file); if (it.tags.includes(settings.tagReq)) await setReq(it, false); ui.oaFind = null; ui.reqOpen = false; toast('PDF angehängt – das Paper steht jetzt in „Ungelesen“'); });
+}
+async function assign(it, target, add) {
+  const keep = add || ui.view !== 'coll' || !it.collections.includes(ui.coll) || ui.coll === target;
+  await run(async () => { await store().updateItem(it, x => ({collections: [...new Set([...x.collections.filter(k => keep || k !== ui.coll), target])]})); toast((keep ? 'Abgelegt in „' : 'Verschoben nach „') + collByKey(target).name + '“'); });
+}
+async function delItem(it) {
+  const n = notesOf(it).length, p = pdfsOf(it).length;
+  if (!await dialog({title: 'Paper löschen?', text: '„' + it.title.slice(0, 90) + (it.title.length > 90 ? '…' : '') + '“' + (p || n ? ' – samt ' + [p ? p + ' PDF' : '', n ? n + (n === 1 ? ' Notiz' : ' Notizen') : ''].filter(Boolean).join(' und ') : '') + '. ' + (settings.mode === 'zotero' ? 'Es landet im Papierkorb von Zotero und lässt sich dort wiederherstellen.' : 'Das lässt sich nicht rückgängig machen.'), ok: 'Paper löschen', danger: true})) return;
+  run(async () => { await store().trashItem(it); if (ui.sel === it.key) ui.sel = null; toast(settings.mode === 'zotero' ? 'In den Zotero-Papierkorb verschoben' : 'Paper gelöscht'); });
+}
+function dialog({title, text = '', input = null, ok = 'OK', danger = false}) {
+  return new Promise(res => {
+    const ov = $('#dlgOv'), d = $('#dlg');
+    d.innerHTML = `<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${input !== null ? `<input type="text" id="dlgIn" value="${esc(input)}">` : ''}<div class="btns"><button id="dlgNo">Abbrechen</button><button id="dlgOk" class="${danger ? 'primary" style="background:var(--bad);border-color:var(--bad)' : 'primary'}">${esc(ok)}</button></div>`;
+    ov.classList.add('show');
+    const close = v => { ov.classList.remove('show'); document.removeEventListener('keydown', key, true); res(v); };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } if (e.key === 'Enter' && input !== null) { e.preventDefault(); close($('#dlgIn').value.trim() || null); } };
+    document.addEventListener('keydown', key, true);
+    $('#dlgNo').onclick = () => close(null);
+    $('#dlgOk').onclick = () => close(input !== null ? ($('#dlgIn').value.trim() || null) : true);
+    ov.onclick = e => { if (e.target === ov) close(null); };
+    setTimeout(() => (input !== null ? $('#dlgIn') : $('#dlgOk')).focus(), 20);
+  });
+}
+async function discSearch(fn, title) {
+  const d = ui.disc; d.loading = true; d.err = ''; d.title = title; d.results = []; d.map = null; d.mapSel = null; ui.tab = 'disc'; renderAll();
+  try { d.results = await fn(); } catch (e) { d.err = e.message; }
+  d.loading = false; renderAll();
+}
+function startRename(key) {
+  const span = document.querySelector(`[data-pick="${CSS.escape(key)}"]`), c = collByKey(key); if (!span || !c) return;
+  const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'rename'; inp.value = c.name; span.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const fin = save => { if (done) return; done = true; const v = inp.value.trim(); if (save && v && v !== c.name) run(() => store().renameCollection(c, v)); else renderSide(); };
+  inp.onkeydown = e => { if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); };
+  inp.onblur = () => fin(true);
+  inp.onclick = e => e.stopPropagation();
+}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,[data-view],[data-pick],[data-item],[data-mnode],a,label');
+  if (!t) return;
+  const ds = t.dataset;
+  if (ds.tab) { ui.tab = ds.tab; renderAll(); return; }
+  if (ds.view) { ui.view = ds.view; ui.coll = null; ui.filt = 'all'; ui.tab = 'lib'; $('#side').classList.remove('show'); renderAll(); return; }
+  if (ds.tog) { ui.open[ds.tog] = !ui.open[ds.tog]; LS.set('open', ui.open); renderSide(); return; }
+  if (ds.pick) { if (e.detail > 1) return; ui.view = 'coll'; ui.coll = ds.pick; ui.tab = 'lib'; ui.filt = 'all'; ui.open[ds.pick] = true; LS.set('open', ui.open); $('#side').classList.remove('show'); renderAll(); return; }
+  if ('addsub' in ds) { e.stopPropagation(); const parent = ds.addsub || null; const name = await dialog({title: parent ? 'Unterordner in „' + collByKey(parent).name + '“' : 'Neuer Hauptordner', input: '', ok: 'Anlegen'}); if (!name) return; if (parent) { ui.open[parent] = true; LS.set('open', ui.open); } run(() => store().createCollection(name, parent)); return; }
+  if (ds.ren) { e.stopPropagation(); startRename(ds.ren); return; }
+  if (ds.del) { e.stopPropagation(); const c = collByKey(ds.del), sub = descSet(c.key).size - 1; if (await dialog({title: '„' + c.name + '“ löschen?', text: (sub ? 'Auch die ' + sub + ' Unterordner werden gelöscht. ' : '') + 'Die Papers selbst bleiben in deiner Bibliothek erhalten.', ok: 'Ordner löschen', danger: true})) run(async () => { await store().deleteCollection(c); if (ui.view === 'coll' && !collByKey(ui.coll)) ui.view = 'all'; toast('Ordner gelöscht'); }); return; }
+  if (ds.rtog) { e.stopPropagation(); const it = S.items.find(x => x.key === ds.rtog); if (it) toggleRead(it); return; }
+  if (ds.item) { if (ui.sel !== ds.item) { ui.sel = ds.item; ui.noteKey = null; ui.newNote = false; ui.reqOpen = false; ui.oaFind = null; } renderAll(); return; }
+  if ('close' in ds) { ui.sel = null; renderAll(); return; }
+  if (ds.filt) { ui.filt = ds.filt; renderList(); return; }
+  const it = S.items.find(x => x.key === ui.sel);
+  if (ds.openpdf) { const a = S.atts.find(x => x.key === ds.openpdf); if (!a) return;
+    if (settings.mode === 'demo' && !ui.pdf[a.key]) { toast('Im Demo-Modus gibt es keine echten PDFs. Zieh testweise ein eigenes PDF in einen Eintrag.'); return; }
+    const w = window.open('', '_blank');
+    run(async () => { const u = await store().pdfUrl(a); if (w) w.location = u; else { const l = document.createElement('a'); l.href = u; l.target = '_blank'; l.click(); } }, () => {}); return; }
+  if (ds.autoatt && it) { const u = (ui.oaFind && ui.oaFind.key === it.key && ui.oaFind.url) || oaLink(it);
+    run(async () => { if (await autoAttach(it, u)) toast('PDF angehängt – das Paper steht jetzt in „Ungelesen“'); else toast('Alle freien Quellen blockieren das Laden aus dem Browser. Am einfachsten: in der Zotero-App Rechtsklick → „Volltext finden“. Oder PDF öffnen, speichern und ins Feld ziehen.', true); }); return; }
+  if (ds.delitem && it) { delItem(it); return; }
+  if (ds.delatt && it) { const a = S.atts.find(x => x.key === ds.delatt); if (!a) return;
+    if (await dialog({title: 'PDF entfernen?', text: '„' + a.title + '“ wird vom Paper entfernt' + (settings.mode === 'zotero' ? ' und landet im Zotero-Papierkorb.' : '.') + ' Paper und Notizen bleiben erhalten.', ok: 'PDF entfernen', danger: true}))
+      run(async () => { await store().trashAtt(a); toast('PDF entfernt'); }); return; }
+  if (ds.unpay && it) { if (!settings.email) { toast('Trage zuerst in den Einstellungen deine E-Mail-Adresse ein – Unpaywall verlangt sie.', true); return; }
+    run(async () => { const u = await Disc.unpaywall(it.doi); ui.oaFind = {key: it.key, url: u}; if (u && await autoAttach(it, u)) { ui.oaFind = null; toast('Freies PDF gefunden und angehängt'); } }); return; }
+  if ('reqopen' in ds) { ui.reqOpen = !ui.reqOpen; renderDetail(); return; }
+  if (ds.rlang) { ui.reqLang = ds.rlang; renderDetail(); return; }
+  if ('copyreq' in ds) { try { await navigator.clipboard.writeText($('#reqTxt').value); toast('Text kopiert'); } catch (err) { $('#reqTxt').select(); toast('Kopieren nicht erlaubt – Text ist markiert, kopiere mit Strg+C.'); } return; }
+  if (ds.setreq && it) { run(async () => { await setReq(it, true); ui.reqOpen = false; toast('Als angefragt markiert – du wirst nach ' + settings.remindDays + ' Tagen erinnert'); }); return; }
+  if (ds.unreq && it) { run(() => setReq(it, false)); return; }
+  if (ds.rmcoll && it) { run(() => store().updateItem(it, x => ({collections: x.collections.filter(k => k !== ds.rmcoll)}))); return; }
+  if (ds.note) { flushNote(); ui.noteKey = ds.note; ui.newNote = false; renderDetail(); return; }
+  if ('newnote' in ds) { flushNote(); ui.newNote = true; ui.noteKey = null; renderDetail(); $('#ed').focus(); return; }
+  if ('delnote' in ds) { const n = S.notes.find(x => x.key === ui.noteKey); if (n && await dialog({title: 'Notiz löschen?', text: 'Das lässt sich nicht rückgängig machen.', ok: 'Löschen', danger: true})) { noteDirty = false; run(async () => { await store().deleteNote(n); ui.noteKey = null; }); } return; }
+  if (ds.cmd) { const ed = $('#ed'); ed.focus(); if (ds.cmd === 'h3') document.execCommand('formatBlock', false, 'h3'); else document.execCommand(ds.cmd); markDirty(); return; }
+  if ('tpl' in ds) { const ed = $('#ed'), before = ed.querySelectorAll('p').length; ed.insertAdjacentHTML('beforeend', NOTE_TPL); ed.focus();
+    const p = ed.querySelectorAll('p')[before]; if (p) { const rg = document.createRange(); rg.setStart(p, 0); rg.collapse(true); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); } markDirty(); return; }
+  if (ds.rel && it) { const lbl = it.title.length > 70 ? it.title.slice(0, 70) + '…' : it.title; discSearch(() => ds.rel === 'related' ? S2.recommend([it.doi]).catch(err => { if (err.message === NET_ERR) throw err; return Disc.related(it.doi); }) : Disc.citedBy(it.doi), (ds.rel === 'related' ? 'Ähnliche Arbeiten zu „' : 'Arbeiten, die „') + lbl + (ds.rel === 'related' ? '“' : '“ zitieren')); return; }
+  if ('recs' in ds) { const dois = S.items.filter(i => inColl(i, ui.coll) && i.doi).map(i => i.doi); if (!dois.length) { toast('Dafür brauchen die Papers im Ordner eine DOI.', true); return; }
+    ui.disc.target = ui.coll; discSearch(() => S2.recommend(dois), 'Empfehlungen für „' + collByKey(ui.coll).name + '“ – auf Basis von ' + dois.length + ' Papers (Semantic Scholar)'); return; }
+  if ('map' in ds) { const key = ui.coll, d = ui.disc; d.target = key; d.loading = true; d.err = ''; d.map = null; d.mapSel = null; d.results = []; d.title = 'Zitations-Karte: ' + collByKey(key).name; ui.tab = 'disc'; renderAll();
+    busy(true); try { const m = await buildMap(key); m.nodes.filter(n => n.kind !== 'lib').forEach(n => n.r.why = n.kind === 'ref' ? 'von ' + n.n + ' deiner Papers zitiert' : 'zitiert ' + n.n + ' deiner Papers'); d.results = m.nodes.map(n => n.r); d.map = m; } catch (err) { d.err = err.message; } finally { busy(false); }
+    d.loading = false; renderAll(); return; }
+  if (ds.mnode) { ui.disc.mapSel = ui.disc.mapSel === ds.mnode ? null : ds.mnode; renderList(); return; }
+  if ('aiov' in ds) { const key = ui.coll; run(async () => { const html = await AI.overview(key); $('#aiH').textContent = 'KI-Übersicht: ' + collByKey(key).name; $('#aiSub').textContent = 'Auf Basis von Abstracts und deinen Notizen aus ' + Math.min(30, S.items.filter(i => inColl(i, key)).length) + ' Papers'; $('#aiBody').innerHTML = html; $('#aiOv').classList.add('show'); }, () => {}); toast('Claude liest den Ordner … das dauert etwa eine halbe Minute'); return; }
+  if ('aisum' in ds && it) { const key = it.key; flushNote(); toast('Claude liest ' + (hasPdf(it) ? 'das PDF' : 'das Abstract') + ' … das dauert etwa eine halbe Minute');
+    run(async () => { const html = await AI.summarize(it); const n = await store().createNote(key, html); if (ui.sel === key) { ui.noteKey = n.key; ui.newNote = false; } toast('KI-Zusammenfassung als neue Notiz gespeichert'); }); return; }
+  if ('tldr' in ds && it) { run(async () => { ui.tldr = {key: it.key, text: await S2.tldr(it.doi)}; }); return; }
+  if (ds.src) { ui.disc.src = ds.src; renderList(); return; }
+  if (ds.ex) { ui.disc.q = ds.ex; const src = ui.disc.src; discSearch(() => src === 'pubmed' ? Disc.pubmed(ds.ex) : Disc.openalex(ds.ex), (src === 'pubmed' ? 'PubMed' : 'OpenAlex') + ': ' + ds.ex); return; }
+  if (ds.abs) { const r = ui.disc.results[+ds.abs]; r.showAbs = !r.showAbs; renderList(); if (r.showAbs && r.abstract == null && r.pmid) { try { r.abstract = await Disc.pubmedAbstract(r.pmid); } catch (err) { r.abstract = ''; toast(err.message, true); } renderList(); } return; }
+  if (ds.add) { const r = ui.disc.results[+ds.add], tgt = ui.disc.target;
+    run(async () => { const {att} = await addFound(r, tgt);
+      toast('Hinzugefügt' + (tgt ? ' in „' + collByKey(tgt).name + '“' : '') + (att ? ' – PDF automatisch angehängt' : r.oa ? ' – freies PDF verlinkt, siehe Eintrag' : ' – PDF fehlt noch')); }); return; }
+});
+document.addEventListener('dblclick', e => { const p = e.target.closest('[data-pick]'); if (p) { e.preventDefault(); startRename(p.dataset.pick); } });
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { ui.q = e.target.value; renderList(); const q = $('#q'); q.focus(); q.setSelectionRange(ui.q.length, ui.q.length); }
+  if (e.target.id === 'ed') markDirty();
+  if (e.target.id === 'dq') ui.disc.q = e.target.value;
+  if (e.target.id === 'reqTxt') { const v = e.target.value, l = $('#mailLnk'); if (l) l.href = 'mailto:?subject=' + encodeURIComponent(v.split('\n')[0].replace(/^(Subject|Betreff):\s*/, '')) + '&body=' + encodeURIComponent(v.split('\n').slice(2).join('\n')); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'sort') { ui.sort = e.target.value; renderList(); }
+  if (e.target.id === 'dtarget') ui.disc.target = e.target.value || null;
+  if (e.target.id === 'addColl' && e.target.value) { const it = S.items.find(x => x.key === ui.sel), k = e.target.value; run(() => store().updateItem(it, x => ({collections: [...new Set([...x.collections, k])]}))); }
+  if (e.target.dataset.pdfin && e.target.files[0]) upload(e.target.dataset.pdfin, e.target.files[0]);
+});
+document.addEventListener('submit', e => { if (e.target.id === 'dform') { e.preventDefault(); const q = ($('#dq').value || '').trim(); if (!q) return; ui.disc.q = q; const src = ui.disc.src; discSearch(() => src === 'pubmed' ? Disc.pubmed(q) : Disc.openalex(q), (src === 'pubmed' ? 'PubMed' : 'OpenAlex') + ': ' + q); } });
+document.addEventListener('submit', e => { const lf = e.target.dataset && e.target.dataset.linkform; if (!lf) return; e.preventDefault();
+  const u = (e.target.u.value || '').trim(), it = S.items.find(x => x.key === lf); if (!/^https?:\/\//i.test(u) || !it) { toast('Bitte einen vollständigen Link einfügen (beginnt mit https://).', true); return; }
+  run(async () => { await attachFromUrl(it, u); toast('PDF über den Link angehängt'); }); });
+document.addEventListener('submit', e => { if (e.target.id === 'aiform') { e.preventDefault(); const q = ($('#aiQ').value || '').trim(); if (!q) return; ui.disc.aiQ = q;
+  discSearch(async () => { const query = await AI.query(q); ui.disc.q = query; ui.disc.src = 'pubmed'; ui.disc.title = 'PubMed (Suche von Claude formuliert): ' + query; return Disc.pubmed(query); }, 'Claude formuliert die Suche …'); } });
+$('#aiClose').onclick = () => $('#aiOv').classList.remove('show');
+$('#aiOv').addEventListener('keydown', e => { if (e.key === 'Escape') $('#aiOv').classList.remove('show'); });
+$('#aiCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#aiBody').innerText); toast('Text kopiert'); } catch (e) { toast('Kopieren nicht erlaubt – markiere den Text und kopiere mit Strg+C.'); } };
+document.addEventListener('mousedown', e => { if (e.target.closest('.tb button')) e.preventDefault(); });
+document.addEventListener('focusout', e => { if (e.target.id === 'ed') flushNote(); });
+document.addEventListener('keydown', e => {
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (/INPUT|TEXTAREA|SELECT/.test(tag) || (document.activeElement && document.activeElement.isContentEditable) || $('#dlgOv').classList.contains('show') || $('#setOv').classList.contains('show')) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && ui.sel && ui.tab === 'lib') { const it = S.items.find(x => x.key === ui.sel); if (it) { e.preventDefault(); delItem(it); } }
+  if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey && ui.sel && ui.tab === 'lib') { const it = S.items.find(x => x.key === ui.sel); if (it) toggleRead(it); }
+  if (e.key === 'Enter' && document.activeElement && document.activeElement.dataset.item) document.activeElement.click();
+  if (e.key === 'Enter' && document.activeElement && document.activeElement.dataset.view) document.activeElement.click();
+});
+/* Ziehen & Ablegen */
+let drag = null;
+document.addEventListener('dragstart', e => {
+  const n = e.target.closest && e.target.closest('[data-coll],[data-item]'); if (!n) return;
+  drag = n.dataset.coll ? {coll: n.dataset.coll} : {item: n.dataset.item};
+  e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('text/plain', n.dataset.coll || n.dataset.item);
+});
+document.addEventListener('dragend', () => { drag = null; document.querySelectorAll('.drop').forEach(x => x.classList.remove('drop')); });
+const isFile = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+const isLink = e => e.dataTransfer && [...e.dataTransfer.types].includes('text/uri-list');
+document.addEventListener('dragover', e => {
+  const node = e.target.closest('[data-coll],[data-rootdrop]'), pz = e.target.closest('[data-pdfdrop],[data-item]');
+  document.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
+  if (isFile(e) && e.target.closest('#addDz')) { e.preventDefault(); $('#addDz').classList.add('drop'); return; }
+  if ((isFile(e) || (!drag && isLink(e))) && pz) { e.preventDefault(); pz.classList.add('drop'); return; }
+  if (isFile(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; return; }
+  if (!drag || !node) return;
+  if (drag.coll && node.dataset.coll && descSet(drag.coll).has(node.dataset.coll)) return;
+  if (drag.item && node.dataset.rootdrop) return;
+  e.preventDefault(); node.classList.add('drop');
+});
+document.addEventListener('drop', e => {
+  document.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
+  if (isFile(e) && e.target.closest('#addDz')) { e.preventDefault(); addFiles([...e.dataTransfer.files]); return; }
+  if (isFile(e)) { e.preventDefault(); const pz = e.target.closest('[data-pdfdrop],[data-item]'); const f = e.dataTransfer.files[0]; if (pz && f) upload(pz.dataset.pdfdrop || pz.dataset.item, f); return; }
+  if (!drag && isLink(e)) { const pz = e.target.closest('[data-pdfdrop],[data-item]'); if (pz) { e.preventDefault(); const u = e.dataTransfer.getData('text/uri-list').split(/\r?\n/).find(x => /^https?:/i.test(x)); const it = S.items.find(x => x.key === (pz.dataset.pdfdrop || pz.dataset.item)); if (u && it) run(async () => { await attachFromUrl(it, u); toast('PDF über den Link angehängt'); }); } return; }
+  const node = e.target.closest('[data-coll],[data-rootdrop]'); if (!drag || !node) return; e.preventDefault();
+  const d = drag; drag = null;
+  if (d.coll) { const c = collByKey(d.coll), target = node.dataset.coll || null; if ((c.parent || null) === target || (target && descSet(c.key).has(target))) return;
+    if (target) { ui.open[target] = true; LS.set('open', ui.open); }
+    run(async () => { await store().moveCollection(c, target); toast('„' + c.name + '“ verschoben'); }); }
+  else if (d.item && node.dataset.coll) { const it = S.items.find(x => x.key === d.item); if (it) assign(it, node.dataset.coll, e.altKey || e.ctrlKey || e.metaKey); }
+});
+$('#menuBtn').onclick = () => $('#side').classList.toggle('show');
+$('#reloadBtn').onclick = () => run(() => Z.load().then(() => toast('Mit Zotero abgeglichen')));
+
+/* ---------- Schnell speichern (ohne Browser-Erweiterung) ---------- */
+function parseIds(txt) {
+  return txt.split(/\n+/).map(l => l.trim()).filter(Boolean).map(line => {
+    let s = line; try { s = decodeURIComponent(line); } catch (e) {}
+    const url = /^https?:\/\//i.test(line) && !/pubmed\.ncbi\.nlm\.nih\.gov\/\d/.test(line) ? line : null;
+    let m = s.match(/10\.\d{4,9}\/[^\s"<>?#]+/); if (m) return {line, url, doi: m[0].replace(/[.,;)\]]+$/, '').replace(/\/(full|abstract|pdf|epdf)$/i, '').replace(/\.pdf$/i, '')};
+    m = s.match(/pubmed\.ncbi\.nlm\.nih\.gov\/(\d{1,9})/) || s.match(/^(?:PMID:?\s*)?(\d{1,9})$/i); if (m) return {line, pmid: m[1]};
+    return {line, url};
+  });
+}
+async function crossref(doi) {
+  const r = await getJSON('https://api.crossref.org/works/' + encodeURIComponent(doi)); const w = r.message || {};
+  const y = (((w.issued || {})['date-parts'] || [[]])[0] || [])[0];
+  return {src: 'Crossref', title: (w.title || [''])[0] || doi, creators: (w.author || []).map(a => a.family ? {creatorType: 'author', lastName: a.family, firstName: a.given || ''} : {creatorType: 'author', name: a.name || ''}),
+    journal: (w['container-title'] || [''])[0], year: y ? String(y) : '', date: y ? String(y) : '', doi, url: 'https://doi.org/' + doi, abstract: strip(w.abstract || ''), oa: null};
+}
+async function lookup(id) {
+  if (id.doi) { try { const w = await Disc.work(id.doi); return Disc.mapOA(w); } catch (e) { if (e.message === NET_ERR) throw e; return crossref(id.doi); } }
+  const [r] = await Disc.pmSummaries([id.pmid]); if (!r) throw new Error('PMID nicht gefunden');
+  try { r.abstract = await Disc.pubmedAbstract(id.pmid); } catch (e) { r.abstract = ''; }
+  if (r.doi) { try { const w = await Disc.work(r.doi); r.oa = (w.open_access && w.open_access.oa_url) || null; } catch (e) {} }
+  return r;
+}
+function openQuick(text = '') {
+  $('#addTgt').innerHTML = '<option value="">ohne Ordner</option>' + collOptions(ui.view === 'coll' ? ui.coll : (ui.lastTarget || null));
+  $('#addIn').value = text; $('#addRes').innerHTML = ''; $('#addOv').classList.add('show'); $('#addIn').focus();
+}
+$('#quickBtn').onclick = () => openQuick();
+$('#addNo').onclick = () => $('#addOv').classList.remove('show');
+$('#addOv').addEventListener('keydown', e => { if (e.key === 'Escape') $('#addOv').classList.remove('show'); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#addGo').click(); });
+async function addFiles(files) {
+  const tgt = $('#addTgt').value || null, res = $('#addRes'); ui.lastTarget = tgt; busy(true);
+  const lines = []; let last = null;
+  for (const f of files) {
+    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { lines.push(`<p class="bad-t">Keine PDF-Datei: ${esc(f.name)}</p>`); continue; }
+    try { const {it, msg} = await newFromFile(f, tgt); last = it; lines.push(`<p class="ok-t">${esc(msg)}</p>`); } catch (e) { lines.push(`<p class="bad-t">${esc(f.name)}: ${esc(e.message)}</p>`); }
+    res.innerHTML = '<div class="box">' + lines.join('') + '</div>';
+  }
+  busy(false); if (last && files.length === 1) { ui.tab = 'lib'; ui.sel = last.key; ui.noteKey = null; ui.newNote = false; }
+  renderAll();
+}
+$('#addFile').onchange = e => { if (e.target.files.length) addFiles([...e.target.files]); e.target.value = ''; };
+$('#addGo').onclick = async () => {
+  const ids = parseIds($('#addIn').value), tgt = $('#addTgt').value || null, res = $('#addRes'); if (!ids.length) return;
+  ui.lastTarget = tgt; $('#addGo').disabled = true; busy(true);
+  const lines = []; let last = null; const left = [];
+  const show = () => res.innerHTML = '<div class="box">' + lines.join('') + '</div>';
+  for (const id of ids) {
+    if (!id.doi && !id.pmid && id.url) {
+      try { const f = await fetchPdf(id.url, {title: decodeURIComponent(id.url.split(/[?#]/)[0].split('/').pop() || 'paper')});
+        if (!f) throw new Error('Kein PDF erhalten – der Server blockiert das Laden aus dem Browser oder der Link führt nicht direkt zu einem PDF. Öffne ihn, speichere das PDF und zieh es unten ins Feld.');
+        const {it: n, msg} = await newFromFile(f, tgt); last = n; lines.push(`<p class="ok-t">${esc(msg)}</p>`);
+      } catch (e) { left.push(id.line); lines.push(`<p class="bad-t">${esc(id.line.slice(0, 60))}: ${esc(e.message)}</p>`); }
+      show(); continue; }
+    if (!id.doi && !id.pmid) { left.push(id.line); lines.push(`<p class="bad-t">Keine DOI, PMID oder Link erkannt: ${esc(id.line.slice(0, 80))}</p>`); show(); continue; }
+    try {
+      const r = await lookup(id), dup = inLib(r);
+      if (dup) { let extra = ''; if (id.url && !hasPdf(dup)) { try { await attachFromUrl(dup, id.url); extra = ' – PDF angehängt'; } catch (e) {} } lines.push(`<p>Schon in deiner Bibliothek: ${esc(dup.title)}${extra}</p>`); last = dup; }
+      else { const {it: n, att} = await addFound(r, tgt, id.url); last = n;
+        lines.push(`<p class="ok-t">✓ ${esc(r.title)}${att ? ' – PDF automatisch angehängt' : r.oa ? ` – <a href="${esc(safeUrl(r.oa))}" target="_blank" rel="noopener">freies PDF</a> konnte nicht automatisch geladen werden, Link ist im Eintrag gespeichert` : ' – PDF fehlt noch'}</p>`); }
+    } catch (e) { left.push(id.line); lines.push(`<p class="bad-t">${esc(id.line.slice(0, 60))}: ${esc(e.message)}</p>`); }
+    show();
+  }
+  busy(false); $('#addGo').disabled = false; $('#addIn').value = left.join('\n');
+  if (left.some(l => !/^https?:/i.test(l) && !/10\.\d/.test(l))) res.insertAdjacentHTML('beforeend', `<p class="meta" style="margin-top:8px">Text ohne DOI? <button class="sm" id="addSearch">Stattdessen in „Entdecken“ suchen</button></p>`);
+  const b = $('#addSearch'); if (b) b.onclick = () => { const q = left[0]; $('#addOv').classList.remove('show'); ui.disc.q = q; discSearch(() => Disc.pubmed(q), 'PubMed: ' + q); };
+  if (last && ids.length === 1 && !left.length) { ui.tab = 'lib'; if (tgt) { ui.view = 'coll'; ui.coll = tgt; } ui.sel = last.key; ui.noteKey = null; ui.newNote = false; $('#addOv').classList.remove('show'); toast('Gespeichert – steht als ungelesen in deiner Liste'); }
+  renderAll();
+};
+document.addEventListener('paste', e => {
+  const a = document.activeElement, tag = (a && a.tagName) || '';
+  if (/INPUT|TEXTAREA|SELECT/.test(tag) || (a && a.isContentEditable) || document.querySelector('.ov.show')) return;
+  const t = (e.clipboardData && e.clipboardData.getData('text')) || ''; if (!t.trim()) return;
+  e.preventDefault(); openQuick(t.trim());
+});
+
+/* ---------- Einstellungen ---------- */
+function openSettings() {
+  $('#sMode').value = settings.mode; $('#sKey').value = settings.apiKey; $('#sMail').value = settings.email; $('#sName').value = settings.myName; $('#sOa').value = settings.oaKey; $('#sS2').value = settings.s2Key; $('#sAi').value = settings.aiKey; $('#sAiM').value = settings.aiModel;
+  $('#sTr').value = settings.tagRead; $('#sTq').value = settings.tagReq; $('#sDays').value = settings.remindDays;
+  $('#sTestRes').textContent = settings.userID && settings.mode === 'zotero' ? 'Verbunden als ' + (settings.username || settings.userID) : '';
+  $('#zBox').style.display = settings.mode === 'zotero' ? '' : 'none'; $('#sTree').style.display = settings.mode === 'zotero' ? '' : 'none'; $('#sReset').style.display = settings.mode === 'demo' ? '' : 'none';
+  $('#setOv').classList.add('show'); $('#sMode').focus();
+}
+$('#setBtn').onclick = openSettings;
+$('#sMode').onchange = e => { const z = e.target.value === 'zotero'; $('#zBox').style.display = z ? '' : 'none'; $('#sTree').style.display = z ? '' : 'none'; $('#sReset').style.display = z ? 'none' : ''; };
+$('#sCancel').onclick = () => $('#setOv').classList.remove('show');
+$('#setOv').addEventListener('keydown', e => { if (e.key === 'Escape') $('#setOv').classList.remove('show'); });
+$('#sTest').onclick = async () => {
+  const res = $('#sTestRes'); settings.apiKey = $('#sKey').value.trim(); if (!settings.apiKey) { res.innerHTML = '<span class="bad-t">Bitte Schlüssel eintragen.</span>'; return; }
+  res.textContent = 'Prüfe …';
+  try { const a = await Z.connect(); const miss = [!a.library && 'Bibliothek', !a.write && 'Schreiben', !a.notes && 'Notizen', !a.files && 'Dateien'].filter(Boolean);
+    res.innerHTML = '<span class="ok-t">Verbunden als ' + esc(settings.username || settings.userID) + '</span>' + (miss.length ? ' <span class="bad-t">– es fehlen Rechte: ' + esc(miss.join(', ')) + '</span>' : ''); }
+  catch (e) { res.innerHTML = '<span class="bad-t">' + esc(e.message) + '</span>'; }
+};
+$('#sSave').onclick = async () => {
+  const oldMode = settings.mode, oldR = settings.tagRead, oldQ = settings.tagReq;
+  Object.assign(settings, {mode: $('#sMode').value, apiKey: $('#sKey').value.trim(), email: $('#sMail').value.trim(), myName: $('#sName').value.trim(), oaKey: $('#sOa').value.trim(), s2Key: $('#sS2').value.trim(), aiKey: $('#sAi').value.trim(), aiModel: $('#sAiM').value,
+    tagRead: $('#sTr').value.trim() || '✅ gelesen', tagReq: $('#sTq').value.trim() || '📨 angefragt', remindDays: Math.max(1, +$('#sDays').value || 14)});
+  if (settings.mode === 'demo' && (oldR !== settings.tagRead || oldQ !== settings.tagReq)) { S.items.forEach(i => i.tags = i.tags.map(t => t === oldR ? settings.tagRead : t === oldQ ? settings.tagReq : t)); Demo.persist(); }
+  saveSettings(); $('#setOv').classList.remove('show');
+  if (settings.mode !== oldMode || settings.mode === 'zotero') { ui.sel = null; await boot(); } else renderAll();
+};
+$('#sReset').onclick = async () => { if (await dialog({title: 'Demo zurücksetzen?', text: 'Alle Änderungen an den Beispieldaten gehen verloren.', ok: 'Zurücksetzen', danger: true})) { Demo.reset(); ui.sel = null; $('#setOv').classList.remove('show'); renderAll(); toast('Demo zurückgesetzt'); } };
+$('#sTree').onclick = async () => {
+  if (!settings.apiKey || !settings.userID) { toast('Bitte zuerst verbinden und speichern.', true); return; }
+  if (!await dialog({title: 'Startstruktur anlegen?', text: 'Legt in deiner Zotero-Bibliothek die Ordner „Körperregionen“ und „Trainingstherapie“ mit allen Unterordnern an. Bestehende Ordner bleiben unverändert.', ok: 'Anlegen'})) return;
+  $('#setOv').classList.remove('show');
+  run(async () => {
+    let made = 0;
+    const walk = async (nodes, parent) => { for (const [name, ch] of nodes) { const ex = S.collections.find(c => c.name === name && (c.parent || null) === parent); const c = ex || (made++, await Z.createCollection(name, parent)); if (ch) { ui.open[c.key] = true; await walk(ch, c.key); } } };
+    await walk(START_TREE, null);
+    ui.open = Object.fromEntries(Object.entries(ui.open).filter(([k]) => { const c = collByKey(k); return c && (!c.parent || ['Schulter', 'Frozen Shoulder'].includes(c.name)); }));
+    LS.set('open', ui.open);
+    await Z.load();
+    toast(made ? made + ' Ordner angelegt' : 'Alle Ordner der Startstruktur sind schon vorhanden');
+  });
+};
+
+async function boot() {
+  if (settings.mode === 'zotero') {
+    if (!settings.apiKey || !settings.userID) { S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll(); openSettings(); return; }
+    S.collections = []; S.items = []; S.atts = []; S.notes = [];
+    await run(async () => { await Z.load();
+      if (!S.collections.some(c => ui.open[c.key])) { S.collections.filter(c => !c.parent).forEach(c => ui.open[c.key] = true); LS.set('open', ui.open); }
+      if (!S.collections.length) toast('Deine Bibliothek hat noch keine Ordner – in den Einstellungen kannst du die Startstruktur anlegen.'); });
+  } else { Demo.load(); renderAll(); }
+}
+window.addEventListener('beforeunload', flushNote);
+boot();
+}
+</script>
+</body>
+</html>
