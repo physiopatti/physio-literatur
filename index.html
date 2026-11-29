@@ -270,6 +270,11 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
     <label class="fld">Tag „angefragt“<input id="sTq" type="text"></label>
     <label class="fld">Erinnern nach (Tagen)<input id="sDays" type="number" min="1" max="120"></label>
   </div>
+  <div class="fld">Lesezeichen-Knopf „→ Physio-Literatur“
+    <small>Speichert Paper und PDF direkt von der Verlagsseite. Neues Lesezeichen anlegen, Name „→ Physio-Literatur“, und als Adresse diesen Code einfügen. Auf der Artikelseite oder beim offenen PDF auf das Lesezeichen klicken.</small>
+    <div class="btns" style="margin-top:6px"><button id="sBm" type="button">Knopf-Code kopieren</button></div>
+    <textarea id="sBmCode" rows="2" readonly style="display:none;margin-top:8px;font-size:12px" aria-label="Lesezeichen-Code"></textarea>
+  </div>
   <div class="fld">Einstellungen übertragen
     <small>Auf ein anderes Gerät oder eine andere Adresse dieser Seite: hier „Code kopieren“, dort „Code einfügen“. Der Code enthält deine Schlüssel – behandle ihn wie ein Passwort.</small>
     <div class="btns" style="margin-top:6px"><button id="sExp" type="button">Code kopieren</button><button id="sImp" type="button">Code einfügen</button></div>
@@ -1146,7 +1151,7 @@ function openQuick(text = '') {
   $('#addIn').value = text; $('#addRes').innerHTML = ''; $('#addOv').classList.add('show'); $('#addIn').focus();
 }
 $('#quickBtn').onclick = () => openQuick();
-$('#addNo').onclick = () => $('#addOv').classList.remove('show');
+$('#addNo').onclick = () => { $('#addOv').classList.remove('show'); pendingImport = null; $('#addH').textContent = 'Studie schnell speichern'; };
 $('#addOv').addEventListener('keydown', e => { if (e.key === 'Escape') $('#addOv').classList.remove('show'); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#addGo').click(); });
 async function addFiles(files) {
   const tgt = $('#addTgt').value || null, res = $('#addRes'); ui.lastTarget = tgt; busy(true);
@@ -1161,6 +1166,10 @@ async function addFiles(files) {
 }
 $('#addFile').onchange = e => { if (e.target.files.length) addFiles([...e.target.files]); e.target.value = ''; };
 $('#addGo').onclick = async () => {
+  if (pendingImport) { const d = pendingImport; $('#addGo').disabled = true; busy(true);
+    try { const {it, msg} = await importFromPublisher(d); pendingImport = null; $('#addIn').value = ''; $('#addRes').innerHTML = '<div class="box"><p class="ok-t">' + esc(msg) + '</p><p class="meta">Du kannst dieses Fenster schließen und zur Verlagsseite zurückkehren.</p></div>'; ui.tab = 'lib'; ui.sel = it.key; ui.noteKey = null; ui.newNote = false; $('#addH').textContent = 'Studie schnell speichern'; }
+    catch (e) { $('#addRes').insertAdjacentHTML('beforeend', '<p class="bad-t">' + esc(e.message) + '</p>'); }
+    busy(false); $('#addGo').disabled = false; renderAll(); return; }
   const ids = parseIds($('#addIn').value), tgt = $('#addTgt').value || null, res = $('#addRes'); if (!ids.length) return;
   ui.lastTarget = tgt; $('#addGo').disabled = true; busy(true);
   const lines = []; let last = null; const left = [];
@@ -1250,14 +1259,63 @@ $('#sTree').onclick = async () => {
   });
 };
 
+/* ---------- Lesezeichen-Knopf: Paper + PDF von der Verlagsseite übernehmen ---------- */
+const APP_URL = location.origin + location.pathname;
+function bookmarklet() {
+  const code = `(async()=>{const A=${JSON.stringify(APP_URL)},O=new URL(A).origin;const w=window.open(A+'#import','pl_import');if(!w){alert('Bitte Pop-ups für diese Seite erlauben.');return}
+const m=n=>{const e=document.querySelector('meta[name="'+n+'" i],meta[property="'+n+'" i]');return e?e.content:''};
+const isPdf=document.contentType==='application/pdf'||/\\.pdf($|\\?)/i.test(location.pathname);
+let doi=(m('citation_doi')||m('dc.identifier')||m('prism.doi')||'').replace(/^(doi:\\s*|https?:\\/\\/(dx\\.)?doi\\.org\\/)/i,'');
+if(!/^10\\./.test(doi)){let t=isPdf?location.href:location.href+' '+(document.body?document.body.innerText.slice(0,30000):'');try{t=decodeURIComponent(t)}catch(e){}const x=t.match(/10\\.\\d{4,9}\\/[^\\s"<>?#]+/);doi=x?x[0].replace(/[.,;)\\]]+$/,''):''}
+const pdfUrl=isPdf?location.href:m('citation_pdf_url');let pdf=null,err='',ready=false,done=false;
+const send=()=>{if(!ready||!done)return;ready=false;const d={type:'pl-import',doi,title:m('citation_title')||m('dc.title')||document.title,url:location.href,pdfUrl,pdf,err};try{w.postMessage(d,O,pdf?[pdf]:[])}catch(e){d.pdf=null;d.err='PDF konnte nicht übergeben werden';w.postMessage(d,O)}};
+addEventListener('message',e=>{if(e.source===w&&e.data==='pl-ready'){ready=true;send()}});
+if(pdfUrl){try{const r=await fetch(pdfUrl,{credentials:'include'});const b=await r.arrayBuffer();if(String.fromCharCode(...new Uint8Array(b.slice(0,5)))==='%PDF-')pdf=b;else err='Kein PDF erhalten – evtl. ist ein Login nötig oder die Seite zeigt erst eine Vorschau.'}catch(e){err='Der Verlag blockiert das Laden des PDFs.'}}else err='Auf dieser Seite wurde kein PDF-Link gefunden.';
+done=true;send()})()`;
+  return 'javascript:' + encodeURIComponent(code.replace(/\n/g, ''));
+}
+$('#sBm').onclick = async () => {
+  const c = bookmarklet();
+  try { await navigator.clipboard.writeText(c); toast('Knopf-Code kopiert – jetzt als Adresse eines neuen Lesezeichens einfügen'); }
+  catch (e) { const t = $('#sBmCode'); t.style.display = ''; t.value = c; t.select(); toast('Code ist markiert – kopiere ihn mit Strg+C'); }
+};
+async function importFromPublisher(d) {
+  const tgt = $('#addTgt').value || null; ui.lastTarget = tgt;
+  const file = d.pdf ? new File([d.pdf], String(d.doi || d.title || 'paper').slice(0, 60).replace(/[^\w.-]+/g, '_') + '.pdf', {type: 'application/pdf'}) : null;
+  let r = null;
+  if (d.doi) { try { r = await lookup({doi: d.doi}); } catch (e) { if (e.message === NET_ERR) throw e; } }
+  if (!r && file) return newFromFile(file, tgt);
+  if (!r) { const it = await store().createItem({itemType: 'journalArticle', title: d.title || d.url, creators: [], url: d.url, collections: tgt ? [tgt] : [], tags: [], extra: ''}); return {it, msg: '✓ ' + it.title + ' – ohne DOI und ohne PDF gespeichert, bitte Angaben prüfen'}; }
+  const dup = inLib(r);
+  if (dup) { if (file && !hasPdf(dup)) { await store().uploadPdf(dup, file); return {it: dup, msg: 'PDF an vorhandenen Eintrag angehängt: ' + dup.title}; } return {it: dup, msg: 'Schon in deiner Bibliothek' + (hasPdf(dup) ? ' (mit PDF)' : '') + ': ' + dup.title}; }
+  if (file) { const it = await store().createItem({itemType: 'journalArticle', title: r.title, creators: r.creators, date: r.date, year: r.year, journal: r.journal, doi: r.doi, url: r.url, abstract: r.abstract || '', collections: tgt ? [tgt] : [], tags: [], extra: ''}); await store().uploadPdf(it, file); return {it, msg: '✓ ' + r.title + ' – mit PDF gespeichert'}; }
+  const {it, att} = await addFound(r, tgt, d.pdfUrl);
+  return {it, msg: '✓ ' + r.title + (att ? ' – PDF angehängt' : ' – gespeichert, PDF fehlt noch')};
+}
+let pendingImport = null, bootDone;
+const bootReady = new Promise(res => bootDone = res);
+if (location.hash === '#import' && window.opener) {
+  let got = false;
+  const ping = setInterval(() => { if (got) return clearInterval(ping); try { window.opener.postMessage('pl-ready', '*'); } catch (e) {} }, 400);
+  setTimeout(() => clearInterval(ping), 60000);
+  window.addEventListener('message', async e => {
+    const d = e.data; if (got || e.source !== window.opener || !d || d.type !== 'pl-import') return;
+    got = true; try { history.replaceState(null, '', location.pathname); } catch (err) {}
+    if (d.pdf && !(d.pdf instanceof ArrayBuffer)) d.pdf = null;
+    await bootReady; pendingImport = d; openQuick(d.doi || d.url || '');
+    $('#addH').textContent = 'Von der Verlagsseite speichern';
+    $('#addRes').innerHTML = `<div class="box"><p><b>${esc(d.title || 'Ohne Titel')}</b></p><p class="meta">${d.doi ? 'DOI ' + esc(d.doi) : 'Keine DOI gefunden'} · ${d.pdf ? '<span class="ok-t">PDF übernommen (' + (d.pdf.byteLength > 1048576 ? (d.pdf.byteLength / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(d.pdf.byteLength / 1024)) + ' KB') + ')</span>' : '<span class="bad-t">Kein PDF – ' + esc(d.err || 'unbekannter Grund') + '</span>'}</p><p class="meta">Ordner wählen und „Speichern“ drücken.</p></div>`;
+  });
+}
 async function boot() {
   if (settings.mode === 'zotero') {
-    if (!settings.apiKey || !settings.userID) { S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll(); openSettings(); return; }
+    if (!settings.apiKey || !settings.userID) { S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll(); openSettings(); bootDone(); return; }
     S.collections = []; S.items = []; S.atts = []; S.notes = [];
     await run(async () => { await Z.load();
       if (!S.collections.some(c => ui.open[c.key])) { S.collections.filter(c => !c.parent).forEach(c => ui.open[c.key] = true); LS.set('open', ui.open); }
       if (!S.collections.length) toast('Deine Bibliothek hat noch keine Ordner – in den Einstellungen kannst du die Startstruktur anlegen.'); });
   } else { Demo.load(); renderAll(); }
+  bootDone();
 }
 window.addEventListener('beforeunload', flushNote);
 boot();
