@@ -258,10 +258,6 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
   <label class="fld">OpenAlex-Schlüssel (optional)
     <input id="sOa" type="password" autocomplete="off" placeholder="nur für viele Suchen pro Tag nötig">
   </label>
-  <label class="fld">Semantic-Scholar-Schlüssel (optional)
-    <input id="sS2" type="password" autocomplete="off" placeholder="ohne Schlüssel geht es auch, nur langsamer">
-    <small>Kostenlos beantragen auf <a href="https://www.semanticscholar.org/product/api" target="_blank" rel="noopener">semanticscholar.org/product/api</a>.</small>
-  </label>
   <label class="fld">Claude-API-Schlüssel für die KI-Funktionen (optional)
     <input id="sAi" type="password" autocomplete="off" placeholder="sk-ant-…">
     <small>Anlegen auf <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>, abgerechnet pro Nutzung. Abstracts, Notizen und PDFs, die du zusammenfassen lässt, gehen an Anthropic – keine Patientendaten verwenden.</small>
@@ -622,12 +618,13 @@ const Disc = {
 const S2 = {
   async j(url, opt = {}) {
     let r; try { r = await fetch(url, opt); } catch (e) { throw new Error(NET_ERR); }
-    if (r.status === 429) throw new Error('Semantic Scholar ist gerade ausgelastet – bitte in einer Minute nochmal (mit kostenlosem Schlüssel passiert das seltener).');
+    if (r.status === 429) throw new Error('Semantic Scholar ist gerade ausgelastet – bitte in einer Minute nochmal.');
     if (r.status === 404) return null;
     if (!r.ok) throw new Error('Semantic Scholar meldet Fehler ' + r.status);
     return r.json();
   },
-  hdr(json) { const h = {}; if (json) h['Content-Type'] = 'application/json'; if (settings.s2Key) h['x-api-key'] = settings.s2Key; return h; },
+  // Ohne Zusatz-Header und mit text/plain – sonst blockiert der Browser die Anfrage (im Live-Test geprüft)
+  hdr(json) { return json ? {'Content-Type': 'text/plain'} : {}; },
   F: 'title,authors,year,venue,externalIds,abstract,openAccessPdf,citationCount,publicationDate',
   map(p) { const doi = (p.externalIds && p.externalIds.DOI) || '';
     return {src: 'Semantic Scholar', title: p.title || '(ohne Titel)', creators: (p.authors || []).map(a => { const s = String(a.name || '').split(' '); return {creatorType: 'author', lastName: s.slice(-1)[0], firstName: s.slice(0, -1).join(' ')}; }),
@@ -635,9 +632,11 @@ const S2 = {
       abstract: p.abstract || '', oa: (p.openAccessPdf && p.openAccessPdf.url) || null, cited: p.citationCount}; },
   async ids(dois) { const r = await this.j('https://api.semanticscholar.org/graph/v1/paper/batch?fields=paperId', {method: 'POST', headers: this.hdr(true), body: JSON.stringify({ids: dois.slice(0, 100).map(d => 'DOI:' + d)})}); return (r || []).filter(Boolean).map(p => p.paperId); },
   async recommend(dois) {
-    const pos = await this.ids(dois); if (!pos.length) throw new Error('Semantic Scholar kennt keines dieser Papers.');
+    const pos = dois.slice(0, 100).map(d => 'DOI:' + d);
     const r = await this.j('https://api.semanticscholar.org/recommendations/v1/papers?limit=30&fields=' + this.F, {method: 'POST', headers: this.hdr(true), body: JSON.stringify({positivePaperIds: pos, negativePaperIds: []})});
-    return ((r && r.recommendedPapers) || []).map(p => this.map(p));
+    const out = ((r && r.recommendedPapers) || []).map(p => this.map(p));
+    if (!out.length) throw new Error('Semantic Scholar hat dazu keine Empfehlungen gefunden.');
+    return out;
   },
   async tldr(doi) { const r = await this.j('https://api.semanticscholar.org/graph/v1/paper/DOI:' + doi + '?fields=tldr', {headers: this.hdr(false)}); return (r && r.tldr && r.tldr.text) || ''; }
 };
@@ -1191,7 +1190,7 @@ document.addEventListener('paste', e => {
 
 /* ---------- Einstellungen ---------- */
 function openSettings() {
-  $('#sMode').value = settings.mode; $('#sKey').value = settings.apiKey; $('#sMail').value = settings.email; $('#sName').value = settings.myName; $('#sOa').value = settings.oaKey; $('#sS2').value = settings.s2Key; $('#sAi').value = settings.aiKey; $('#sAiM').value = settings.aiModel;
+  $('#sMode').value = settings.mode; $('#sKey').value = settings.apiKey; $('#sMail').value = settings.email; $('#sName').value = settings.myName; $('#sOa').value = settings.oaKey; $('#sAi').value = settings.aiKey; $('#sAiM').value = settings.aiModel;
   $('#sTr').value = settings.tagRead; $('#sTq').value = settings.tagReq; $('#sDays').value = settings.remindDays;
   $('#sTestRes').textContent = settings.userID && settings.mode === 'zotero' ? 'Verbunden als ' + (settings.username || settings.userID) : '';
   $('#zBox').style.display = settings.mode === 'zotero' ? '' : 'none'; $('#sTree').style.display = settings.mode === 'zotero' ? '' : 'none'; $('#sReset').style.display = settings.mode === 'demo' ? '' : 'none';
@@ -1210,7 +1209,7 @@ $('#sTest').onclick = async () => {
 };
 $('#sSave').onclick = async () => {
   const oldMode = settings.mode, oldR = settings.tagRead, oldQ = settings.tagReq;
-  Object.assign(settings, {mode: $('#sMode').value, apiKey: $('#sKey').value.trim(), email: $('#sMail').value.trim(), myName: $('#sName').value.trim(), oaKey: $('#sOa').value.trim(), s2Key: $('#sS2').value.trim(), aiKey: $('#sAi').value.trim(), aiModel: $('#sAiM').value,
+  Object.assign(settings, {mode: $('#sMode').value, apiKey: $('#sKey').value.trim(), email: $('#sMail').value.trim(), myName: $('#sName').value.trim(), oaKey: $('#sOa').value.trim(), aiKey: $('#sAi').value.trim(), aiModel: $('#sAiM').value,
     tagRead: $('#sTr').value.trim() || '✅ gelesen', tagReq: $('#sTq').value.trim() || '📨 angefragt', remindDays: Math.max(1, +$('#sDays').value || 14)});
   if (settings.mode === 'demo' && (oldR !== settings.tagRead || oldQ !== settings.tagReq)) { S.items.forEach(i => i.tags = i.tags.map(t => t === oldR ? settings.tagRead : t === oldQ ? settings.tagReq : t)); Demo.persist(); }
   saveSettings(); $('#setOv').classList.remove('show');
