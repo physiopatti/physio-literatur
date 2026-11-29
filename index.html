@@ -910,8 +910,31 @@ function renderList() {
 function collOptions(sel, exclude = []) {
   const out = []; const walk = (p, d) => kids(p).forEach(c => { if (!exclude.includes(c.key)) out.push(`<option value="${esc(c.key)}" ${sel === c.key ? 'selected' : ''}>${' '.repeat(d)}${esc(c.name)}</option>`); walk(c.key, d + 1); }); walk(null, 0); return out.join('');
 }
+/* Autoren-E-Mail aus PubMed (Korrespondenzadresse in den Affiliations) */
+async function findAuthorEmails(i) {
+  let pmid = (i.extra.match(/PMID:\s*(\d+)/) || [])[1];
+  if (!pmid && i.doi) { const s = await getJSON('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=2&term=' + encodeURIComponent(i.doi + '[doi]') + Disc.pmTool()); pmid = ((s.esearchresult || {}).idlist || [])[0]; }
+  if (!pmid && i.title) { const s = await getJSON('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=2&term=' + encodeURIComponent('"' + i.title.replace(/"/g, '') + '"[ti]') + Disc.pmTool()); const l = (s.esearchresult || {}).idlist || []; if (l.length === 1) pmid = l[0]; }
+  if (!pmid) return [];
+  let r; try { r = await fetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&retmode=xml&id=' + pmid + Disc.pmTool()); } catch (e) { throw new Error(NET_ERR); }
+  const x = new DOMParser().parseFromString(await r.text(), 'text/xml'), out = [];
+  x.querySelectorAll('AuthorList > Author').forEach(a => {
+    const last = (a.querySelector('LastName') || {}).textContent || '', first = (a.querySelector('ForeName') || {}).textContent || '';
+    [...a.querySelectorAll('AffiliationInfo Affiliation, Identifier')].forEach(af => (af.textContent.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g) || []).forEach(m => { const email = m.replace(/\.+$/, ''); if (!out.some(o => o.email === email)) out.push({email, last, name: (first + ' ' + last).trim()}); }));
+  });
+  return out;
+}
+function reqMailState(i) {
+  const st = ui.reqMail && ui.reqMail.key === i.key ? ui.reqMail : (ui.reqMail = {key: i.key, loading: true, found: [], to: (i.extra.match(/Autor-E-Mail:\s*(\S+)/) || [])[1] || '', last: ''});
+  if (st.loading && !st.started) { st.started = true; findAuthorEmails(i).then(f => { st.found = f; if (!st.to && f[0]) { st.to = f[0].email; st.last = f[0].last; } }).catch(() => {}).finally(() => { st.loading = false; if (ui.sel === i.key && ui.reqOpen) renderDetail(); }); }
+  return st;
+}
+function mailParts(i) { const v = ($('#reqTxt') && $('#reqTxt').value) || reqText(i), lines = v.split('\n'); return {subject: lines[0].replace(/^(Subject|Betreff):\s*/, ''), body: lines.slice(2).join('\n')}; }
 function reqText(i) {
-  const last = firstAuthorLast(i), name = settings.myName || '[Dein Name]';
+  const st = ui.reqMail && ui.reqMail.key === i.key ? ui.reqMail : null;
+  const last = (st && st.last) || firstAuthorLast(i), name = settings.myName || '[Dein Name]';
+  const ref = [i.journal, i.year].filter(Boolean).join(', ') + (i.doi ? '; doi:' + i.doi : '');
+  if (ui.reqLang === 'en') return `Subject: Request for a copy of your article "${i.title}"\n\nDear Dr. ${last},\n\nI am a physiotherapist and I am very interested in your article "${i.title}" (${ref}). Unfortunately, I do not have access to the full text.\n\nWould you be so kind as to send me a copy of the full version for my personal study? I would greatly appreciate it.\n\nThank you very much in advance.\n\nKind regards,\n${name}`;
   if (ui.reqLang === 'de') return `Betreff: Anfrage Volltext – „${i.title}“\n\nSehr geehrte/r Dr. ${last},\n\nich bin Physiotherapeut und bin auf Ihren Artikel „${i.title}“ (${[i.journal, i.year].filter(Boolean).join(', ')}) gestoßen. Leider habe ich keinen Zugang zum Volltext. Wären Sie so freundlich, mir eine Kopie (PDF) für mein persönliches Studium zukommen zu lassen?\n\nVielen Dank im Voraus und freundliche Grüße\n${name}`;
   return `Subject: Full-text request – "${i.title}"\n\nDear Dr. ${last},\n\nI am a physiotherapist and came across your article "${i.title}" (${[i.journal, i.year].filter(Boolean).join(', ')}). Unfortunately, I do not have access to the full text. Would you be willing to share a copy (PDF) with me for my personal study?\n\nThank you very much in advance.\n\nKind regards,\n${name}`;
 }
@@ -936,14 +959,20 @@ function renderDetail() {
         <label class="dz" data-pdfdrop="${esc(i.key)}" style="margin-top:12px;padding:12px">Weiteres PDF anhängen: hierher ziehen oder <b>auswählen</b><input type="file" accept="application/pdf,.pdf" data-pdfin="${esc(i.key)}"></label>`
       : `<label class="dz" data-pdfdrop="${esc(i.key)}"><b>PDF hierher ziehen</b> oder klicken zum Auswählen<br><span style="font-size:13px">z. B. das PDF, das dir ein Autor geschickt hat – es wird in Zotero angehängt</span><input type="file" accept="application/pdf,.pdf" data-pdfin="${esc(i.key)}"></label>
         <div class="btns"><button data-unpay="${esc(i.key)}" ${i.doi ? '' : 'disabled title="Dafür braucht der Eintrag eine DOI"'}>Freie Version suchen</button>
-        ${q ? `<span class="chip req${daysSince(rd || today()) >= settings.remindDays ? ' late' : ''}">angefragt am ${esc(rd || '?')}</span><button class="ghost sm" data-unreq="${esc(i.key)}">Anfrage zurücksetzen</button><button class="ghost sm" data-reqopen>Mail-Vorlage</button>` : `<button data-reqopen>Beim Autor anfragen</button>`}</div>
+        ${q ? `<span class="chip req${daysSince(rd || today()) >= settings.remindDays ? ' late' : ''}">angefragt am ${esc(rd || '?')}</span><button class="ghost sm" data-unreq="${esc(i.key)}">Anfrage zurücksetzen</button><button class="ghost sm" data-reqopen>Mail-Vorlage</button>` : `<button data-reqopen>Beim Autor anfragen</button>`}<a class="sm" href="https://www.researchgate.net/search/publication?q=${encodeURIComponent(i.doi || i.title)}" target="_blank" rel="noopener">ResearchGate</a></div>
         ${(() => { const u = (ui.oaFind && ui.oaFind.key === i.key && ui.oaFind.url) || oaLink(i);
           if (u) return `<div class="box"><p class="ok-t">Frei verfügbares PDF vorhanden</p><div class="btns" style="margin:8px 0"><button class="primary sm" data-autoatt="${esc(i.key)}">Automatisch anhängen</button><a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">PDF im Browser öffnen</a></div>
             <p class="meta">Klappt das automatische Anhängen nicht (manche Verlage blockieren das), öffne das PDF, speichere es und zieh es oben ins Feld. Oder in der Zotero-App: Rechtsklick auf den Eintrag → „Volltext finden“ – das holt es ohne Umweg.</p></div>`;
           return ui.oaFind && ui.oaFind.key === i.key ? '<div class="box"><p>Keine frei zugängliche Version bei Unpaywall gefunden. Eine Anfrage beim Autor ist der nächste Schritt.</p></div>' : ''; })()}
-        ${ui.reqOpen ? `<div class="box"><div class="btns" style="justify-content:space-between"><div class="seg"><button data-rlang="en" class="${ui.reqLang === 'en' ? 'on' : ''}">Englisch</button><button data-rlang="de" class="${ui.reqLang === 'de' ? 'on' : ''}">Deutsch</button></div><span class="meta">Adresse des Autors steht meist im PDF-Kopf oder auf der Verlagsseite</span></div>
+        ${ui.reqOpen ? (() => { const st = reqMailState(i); return `<div class="box">
+          <p style="margin-bottom:6px"><b>An den Autor schreiben</b></p>
+          ${st.loading ? '<p class="meta">Suche die E-Mail-Adresse des Autors in PubMed …</p>' : st.found.length ? `<p class="meta">In PubMed gefunden:</p><div class="btns" style="margin:4px 0 8px">${st.found.map(f => `<button class="chip btn${st.to === f.email ? ' ok' : ''}" data-pickmail="${esc(f.email)}" data-pickl="${esc(f.last)}">${esc(f.name || f.email)} · ${esc(f.email)}</button>`).join('')}</div>` : '<p class="meta">Keine Adresse in PubMed gefunden – sie steht meist auf der ersten Seite des Papers oder auf der Verlagsseite (\u201eCorrespondence\u201c).</p>'}
+          <input id="reqTo" type="email" value="${esc(st.to)}" placeholder="E-Mail-Adresse des Autors" aria-label="E-Mail-Adresse des Autors" style="margin-bottom:8px">
+          <div class="btns" style="justify-content:space-between"><div class="seg"><button data-rlang="en" class="${ui.reqLang === 'en' ? 'on' : ''}">Englisch</button><button data-rlang="de" class="${ui.reqLang === 'de' ? 'on' : ''}">Deutsch</button></div><span class="meta">Text kannst du vor dem Öffnen anpassen</span></div>
           <textarea id="reqTxt" aria-label="Mail-Vorlage">${esc(reqText(i))}</textarea>
-          <div class="btns"><button data-copyreq>Text kopieren</button><a href="mailto:?subject=${encodeURIComponent(reqText(i).split('\n')[0].replace(/^(Subject|Betreff):\s*/, ''))}&body=${encodeURIComponent(reqText(i).split('\n').slice(2).join('\n'))}" id="mailLnk">im Mailprogramm öffnen</a>${q ? '' : `<button class="primary" data-setreq="${esc(i.key)}">Als angefragt markieren</button>`}</div></div>` : ''}`}
+          <div class="btns"><button class="primary" data-mailgo="app">In Outlook öffnen</button><button data-mailgo="web">Outlook im Browser</button><button data-mailgo="m365" class="ghost sm" title="Für Arbeits- oder Uni-Konten (Microsoft 365)">Microsoft 365</button><button class="ghost sm" data-copyreq>Text kopieren</button></div>
+          <p class="meta" style="margin-top:6px">„In Outlook öffnen“ nutzt dein Standard-Mailprogramm. Abschicken musst du die Mail selbst – danach hier markieren:</p>
+          <div class="btns">${q ? '' : `<button data-setreq="${esc(i.key)}">Als angefragt markieren</button>`}<a href="https://www.researchgate.net/search/publication?q=${encodeURIComponent(i.doi || i.title)}" target="_blank" rel="noopener">Auf ResearchGate anfragen</a></div></div>`; })() : ''}`}
       <form class="aiq" data-linkform="${esc(i.key)}" style="margin-top:12px"><input type="url" name="u" placeholder="Oder Link zu einem PDF einfügen" aria-label="PDF-Link" style="font-size:15px"><button type="submit">PDF über Link anhängen</button></form>
     </div>
     <div class="sec"><h4>Frag das Paper</h4>${chatHTML(i)}</div>
@@ -1144,6 +1173,16 @@ document.addEventListener('click', async e => {
     flushNote(); run(async () => { const n = await store().createNote(it.key, html); ui.noteKey = n.key; ui.newNote = false; toast('Verlauf als Notiz gespeichert'); }); return; }
   if (ds.unpay && it) { if (!settings.email) { toast('Trage zuerst in den Einstellungen deine E-Mail-Adresse ein – Unpaywall verlangt sie.', true); return; }
     run(async () => { const u = await Disc.unpaywall(it.doi); ui.oaFind = {key: it.key, url: u}; if (u && await autoAttach(it, u)) { ui.oaFind = null; toast('Freies PDF gefunden und angehängt'); } }); return; }
+  if (ds.pickmail && it) { const st = reqMailState(it); st.to = ds.pickmail; st.last = ds.pickl || ''; renderDetail(); return; }
+  if (ds.mailgo && it) {
+    const to = ($('#reqTo').value || '').trim(), {subject, body} = mailParts(it);
+    if (to && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { toast('Die E-Mail-Adresse sieht nicht vollständig aus.', true); return; }
+    const q = 'subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body.replace(/\n/g, '\r\n'));
+    const url = ds.mailgo === 'app' ? 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?' + q
+      : (ds.mailgo === 'web' ? 'https://outlook.live.com/mail/0/deeplink/compose?' : 'https://outlook.office.com/mail/deeplink/compose?') + 'to=' + encodeURIComponent(to) + '&' + q;
+    const a = document.createElement('a'); a.href = url; if (ds.mailgo !== 'app') { a.target = '_blank'; a.rel = 'noopener'; } document.body.appendChild(a); a.click(); a.remove();
+    if (to && (it.extra.match(/Autor-E-Mail:\s*(\S+)/) || [])[1] !== to) run(() => store().updateItem(it, x => ({extra: (x.extra.replace(/^Autor-E-Mail:.*$\n?/m, '').trim() + '\nAutor-E-Mail: ' + to).trim()})), () => {});
+    toast('Mail wird geöffnet – nach dem Abschicken „Als angefragt markieren“'); return; }
   if ('reqopen' in ds) { ui.reqOpen = !ui.reqOpen; renderDetail(); return; }
   if (ds.rlang) { ui.reqLang = ds.rlang; renderDetail(); return; }
   if ('copyreq' in ds) { try { await navigator.clipboard.writeText($('#reqTxt').value); toast('Text kopiert'); } catch (err) { $('#reqTxt').select(); toast('Kopieren nicht erlaubt – Text ist markiert, kopiere mit Strg+C.'); } return; }
