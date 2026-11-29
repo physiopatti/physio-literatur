@@ -323,7 +323,7 @@ const settings = Object.assign({mode: 'demo', apiKey: '', userID: '', username: 
 const saveSettings = () => LS.set('settings', settings);
 
 const S = {collections: [], items: [], atts: [], notes: []};
-const ui = {tab: 'lib', view: 'unread', coll: null, filt: 'all', sel: null, q: '', sort: 'added', open: LS.get('open', null) || {}, pdf: {}, noteKey: null, newNote: false, reqOpen: false, reqLang: 'en', oaFind: null,
+const ui = {chats: {}, b64: {}, tab: 'lib', view: 'unread', coll: null, filt: 'all', sel: null, q: '', sort: 'added', open: LS.get('open', null) || {}, pdf: {}, noteKey: null, newNote: false, reqOpen: false, reqLang: 'en', oaFind: null,
   disc: {src: 'pubmed', q: '', results: [], loading: false, title: '', err: '', target: null}};
 
 function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = 'toast', err ? 6000 : 2600); }
@@ -730,6 +730,39 @@ const AI = {
     if (!r.ok) throw new Error('KI-Fehler ' + r.status + (j.error && j.error.message ? ': ' + j.error.message : ''));
     return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim().replace(/^```(?:html)?\s*/i, '').replace(/```\s*$/, '');
   },
+  async raw(body) {
+    if (!settings.aiKey) throw new Error('Für die KI-Funktionen trage zuerst in den Einstellungen einen Claude-API-Schlüssel ein.');
+    let r; try { r = await fetch('https://api.anthropic.com/v1/messages', {method: 'POST', headers: {'content-type': 'application/json', 'x-api-key': settings.aiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'},
+      body: JSON.stringify(Object.assign({model: settings.aiModel || 'claude-sonnet-5-5', max_tokens: 1500}, body))}); } catch (e) { throw new Error(NET_ERR); }
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    if (r.status === 401) throw new Error('Claude-Schlüssel ungültig – bitte in den Einstellungen prüfen.');
+    if (!r.ok) { const e = new Error('KI-Fehler ' + r.status + (j.error && j.error.message ? ': ' + j.error.message : '')); e.status = r.status; throw e; }
+    return j;
+  },
+  /* Frag das Paper: nur das eine Dokument als Grundlage, mit Zitaten */
+  async source(i) {
+    for (const pdf of pdfsOf(i).slice().reverse()) {
+      if (!ui.b64[pdf.key]) { try { const u = await store().pdfUrl(pdf); if (u) { const buf = await (await fetch(u)).arrayBuffer(); if (buf.byteLength < 30e6) ui.b64[pdf.key] = b64(buf); } } catch (e) {} }
+      if (ui.b64[pdf.key]) return {kind: 'pdf', block: {type: 'document', source: {type: 'base64', media_type: 'application/pdf', data: ui.b64[pdf.key]}, title: i.title}}; }
+    if (i.abstract) return {kind: 'abstract', block: {type: 'document', source: {type: 'text', media_type: 'text/plain', data: i.abstract}, title: i.title + ' (nur Abstract)'}};
+    throw new Error('Für Fragen braucht das Paper ein PDF oder zumindest ein Abstract.');
+  },
+  async askPaper(i, history, question) {
+    const src = await this.source(i);
+    const system = `Du beantwortest Fragen eines Physiotherapeuten zu genau EINER Studie, die als Dokument beigefügt ist${src.kind === 'abstract' ? ' (nur das Abstract liegt vor)' : ''}.
+Regeln: Antworte ausschließlich mit dem, was in diesem Dokument steht – kein Allgemeinwissen, keine anderen Studien. Steht etwas nicht im Dokument, sag klar „Dazu steht nichts im Paper“ (bzw. „im Abstract“). Nenne Zahlen genau so, wie sie im Dokument stehen. Antworte auf Deutsch, knapp und sachlich, ohne Einleitung.`;
+    const build = cite => {
+      const doc = Object.assign({}, src.block, {cache_control: {type: 'ephemeral'}}, cite ? {citations: {enabled: true}} : {});
+      const msgs = [], h = history.slice(-12);
+      if (!h.length) msgs.push({role: 'user', content: [doc, {type: 'text', text: question}]});
+      else { msgs.push({role: 'user', content: [doc, {type: 'text', text: h[0].text}]}); h.slice(1).forEach(m => msgs.push({role: m.role, content: m.text})); msgs.push({role: 'user', content: question}); }
+      return {system, messages: msgs, max_tokens: 1500};
+    };
+    let j; try { j = await this.raw(build(true)); } catch (e) { if (e.status === 400 && /citation/i.test(e.message)) j = await this.raw(build(false)); else throw e; }
+    let text = '', cites = [];
+    (j.content || []).filter(b => b.type === 'text').forEach(b => { text += b.text; (b.citations || []).forEach(c => { const q = String(c.cited_text || '').replace(/\s+/g, ' ').trim(); if (!q) return; let n = cites.findIndex(x => x.q === q); if (n < 0) { cites.push({q, page: c.start_page_number || null}); n = cites.length - 1; } text += ' [' + (n + 1) + ']'; }); });
+    return {text: text.trim(), cites, basis: src.kind};
+  },
   meta(i) { return `Titel: ${i.title}\nAutoren: ${authorList(i).join('; ')}\nZeitschrift: ${i.journal}\nJahr: ${i.year}${i.doi ? '\nDOI: ' + i.doi : ''}`; },
   async summarize(i) {
     const pdf = pdfsOf(i)[0]; let doc = null;
@@ -866,6 +899,7 @@ function renderDetail() {
           <div class="btns"><button data-copyreq>Text kopieren</button><a href="mailto:?subject=${encodeURIComponent(reqText(i).split('\n')[0].replace(/^(Subject|Betreff):\s*/, ''))}&body=${encodeURIComponent(reqText(i).split('\n').slice(2).join('\n'))}" id="mailLnk">im Mailprogramm öffnen</a>${q ? '' : `<button class="primary" data-setreq="${esc(i.key)}">Als angefragt markieren</button>`}</div></div>` : ''}`}
       <form class="aiq" data-linkform="${esc(i.key)}" style="margin-top:12px"><input type="url" name="u" placeholder="Oder Link zu einem PDF einfügen" aria-label="PDF-Link" style="font-size:15px"><button type="submit">PDF über Link anhängen</button></form>
     </div>
+    <div class="sec"><h4>Frag das Paper</h4>${chatHTML(i)}</div>
     <div class="sec"><h4>Ordner</h4>
       <div class="fchips">${i.collections.filter(collByKey).map(k => `<span class="fchip" title="${esc(collPath(k))}">${esc(collByKey(k).name)}<button data-rmcoll="${esc(k)}" aria-label="Aus Ordner entfernen">×</button></span>`).join('') || '<span class="meta">Noch in keinem Ordner.</span>'}</div>
       <div class="addf"><select id="addColl" aria-label="Ordner hinzufügen"><option value="">Zu Ordner hinzufügen …</option>${collOptions(null, i.collections)}</select></div>
@@ -884,6 +918,25 @@ function renderDetail() {
     <div class="sec"><h4>Eintrag</h4><div class="btns"><button class="danger" data-delitem="${esc(i.key)}">Paper löschen</button><span class="meta">${settings.mode === 'zotero' ? 'Landet im Papierkorb von Zotero und lässt sich dort wiederherstellen.' : 'Entfernt das Paper mit PDF und Notizen.'} Tastenkürzel: Entf</span></div></div>
   </div>`;
   el.scrollTop = 0;
+}
+const CHAT_EX = ['Wie war die Intervention genau dosiert?', 'Wer wurde eingeschlossen, wie viele Teilnehmende?', 'Was sind die Hauptergebnisse mit Zahlen?', 'Welche Schwächen nennen die Autoren?'];
+function chatHTML(i) {
+  const c = ui.chats[i.key] || (ui.chats[i.key] = {msgs: [], busy: false}), basis = c.basis === 'abstract' ? 'nur das Abstract' + (hasPdf(i) ? ' (das PDF ließ sich nicht laden)' : '') : c.basis === 'pdf' || hasPdf(i) ? 'das PDF' : i.abstract ? 'nur das Abstract (kein PDF vorhanden)' : '';
+  if (!basis) return '<p class="meta">Dafür braucht das Paper ein PDF oder ein Abstract.</p>';
+  const bubble = m => m.role === 'user' ? `<div style="margin:10px 0 4px;text-align:right"><span style="display:inline-block;background:var(--accs);color:var(--ink);border-radius:12px 12px 2px 12px;padding:7px 12px;max-width:85%;text-align:left">${esc(m.text)}</span></div>`
+    : `<div style="margin:4px 0 10px;background:var(--side);border-radius:12px 12px 12px 2px;padding:10px 13px"><div style="white-space:pre-wrap;font-family:'Source Serif 4',Georgia,serif;font-size:16px;line-height:1.55">${esc(m.text)}</div>${m.cites && m.cites.length ? `<details style="margin-top:6px"><summary>Belegstellen (${m.cites.length})</summary>${m.cites.map((x, n) => `<p class="meta" style="margin:6px 0">[${n + 1}]${x.page ? ' S. ' + x.page : ''}: „${esc(x.q.length > 260 ? x.q.slice(0, 260) + '…' : x.q)}“</p>`).join('')}</details>` : ''}</div>`;
+  return `<p class="meta" style="margin:0 0 8px">Claude kennt hier nur dieses eine Paper – Grundlage: ${basis}. Antworten bitte am Original prüfen.</p>
+    ${c.msgs.map(bubble).join('')}${c.busy ? '<p class="meta">Claude liest das Paper …</p>' : ''}
+    ${c.msgs.length ? '' : `<div class="ex" style="margin:6px 0">${CHAT_EX.map(q => `<button class="chip btn" data-askex="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
+    <form class="aiq" data-askform="${esc(i.key)}"><input type="text" name="q" placeholder="Frage zu diesem Paper …" aria-label="Frage zum Paper" ${c.busy ? 'disabled' : ''}><button class="primary" type="submit" ${c.busy ? 'disabled' : ''}>Fragen</button></form>
+    ${c.msgs.length ? `<div class="btns" style="margin-top:8px"><button class="ghost sm" data-chatnote>Verlauf als Notiz speichern</button><button class="ghost sm" data-chatreset>Neu beginnen</button></div>` : ''}`;
+}
+async function askPaper(key, q) {
+  const it = S.items.find(x => x.key === key), c = ui.chats[key]; if (!it || !c || c.busy || !q) return;
+  flushNote(); c.msgs.push({role: 'user', text: q}); c.busy = true; renderDetail();
+  try { const a = await AI.askPaper(it, c.msgs.slice(0, -1), q); c.msgs.push({role: 'assistant', text: a.text, cites: a.cites}); c.basis = a.basis; }
+  catch (e) { c.msgs.pop(); toast(e.message, true); }
+  c.busy = false; if (ui.sel === key) { renderDetail(); const inp = document.querySelector('[data-askform] input'); if (inp) inp.focus(); }
 }
 function discHTML() {
   const d = ui.disc; if (!d.target) d.target = ui.view === 'coll' ? ui.coll : null;
@@ -1023,6 +1076,10 @@ document.addEventListener('click', async e => {
   if (ds.delatt && it) { const a = S.atts.find(x => x.key === ds.delatt); if (!a) return;
     if (await dialog({title: 'PDF entfernen?', text: '„' + a.title + '“ wird vom Paper entfernt' + (settings.mode === 'zotero' ? ' und landet im Zotero-Papierkorb.' : '.') + ' Paper und Notizen bleiben erhalten.', ok: 'PDF entfernen', danger: true}))
       run(async () => { await store().trashAtt(a); toast('PDF entfernt'); }); return; }
+  if (ds.askex && it) { askPaper(it.key, ds.askex); return; }
+  if ('chatreset' in ds && it) { ui.chats[it.key] = {msgs: [], busy: false}; renderDetail(); return; }
+  if ('chatnote' in ds && it) { const c = ui.chats[it.key]; const html = '<h3>Fragen an das Paper (Claude, ' + today() + ')</h3>' + c.msgs.map(m => m.role === 'user' ? '<p><b>' + esc(m.text) + '</b></p>' : '<p>' + esc(m.text).replace(/\n/g, '<br>') + '</p>' + (m.cites && m.cites.length ? '<ul>' + m.cites.map((x, n) => '<li>[' + (n + 1) + ']' + (x.page ? ' S. ' + x.page : '') + ': „' + esc(x.q) + '“</li>').join('') + '</ul>' : '')).join('');
+    flushNote(); run(async () => { const n = await store().createNote(it.key, html); ui.noteKey = n.key; ui.newNote = false; toast('Verlauf als Notiz gespeichert'); }); return; }
   if (ds.unpay && it) { if (!settings.email) { toast('Trage zuerst in den Einstellungen deine E-Mail-Adresse ein – Unpaywall verlangt sie.', true); return; }
     run(async () => { const u = await Disc.unpaywall(it.doi); ui.oaFind = {key: it.key, url: u}; if (u && await autoAttach(it, u)) { ui.oaFind = null; toast('Freies PDF gefunden und angehängt'); } }); return; }
   if ('reqopen' in ds) { ui.reqOpen = !ui.reqOpen; renderDetail(); return; }
@@ -1069,6 +1126,7 @@ document.addEventListener('change', e => {
   if (e.target.dataset.pdfin && e.target.files[0]) upload(e.target.dataset.pdfin, e.target.files[0]);
 });
 document.addEventListener('submit', e => { if (e.target.id === 'dform') { e.preventDefault(); const q = ($('#dq').value || '').trim(); if (!q) return; ui.disc.q = q; const src = ui.disc.src; discSearch(() => src === 'pubmed' ? Disc.pubmed(q) : Disc.openalex(q), (src === 'pubmed' ? 'PubMed' : 'OpenAlex') + ': ' + q); } });
+document.addEventListener('submit', e => { const af = e.target.dataset && e.target.dataset.askform; if (!af) return; e.preventDefault(); askPaper(af, (e.target.q.value || '').trim()); });
 document.addEventListener('submit', e => { const lf = e.target.dataset && e.target.dataset.linkform; if (!lf) return; e.preventDefault();
   const u = (e.target.u.value || '').trim(), it = S.items.find(x => x.key === lf); if (!/^https?:\/\//i.test(u) || !it) { toast('Bitte einen vollständigen Link einfügen (beginnt mit https://).', true); return; }
   run(async () => { await attachFromUrl(it, u); toast('PDF über den Link angehängt'); }); });
