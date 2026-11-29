@@ -1270,7 +1270,7 @@ if(!/^10\\./.test(doi)){let t=isPdf?location.href:location.href+' '+(document.bo
 const pdfUrl=isPdf?location.href:m('citation_pdf_url');let pdf=null,err='',ready=false,done=false;
 const send=()=>{if(!ready||!done)return;ready=false;const d={type:'pl-import',doi,title:m('citation_title')||m('dc.title')||document.title,url:location.href,pdfUrl,pdf,err};try{w.postMessage(d,O,pdf?[pdf]:[])}catch(e){d.pdf=null;d.err='PDF konnte nicht übergeben werden';w.postMessage(d,O)}};
 addEventListener('message',e=>{if(e.source===w&&e.data==='pl-ready'){ready=true;send()}});
-if(pdfUrl){try{const r=await fetch(pdfUrl,{credentials:'include'});const b=await r.arrayBuffer();if(String.fromCharCode(...new Uint8Array(b.slice(0,5)))==='%PDF-')pdf=b;else err='Kein PDF erhalten – evtl. ist ein Login nötig oder die Seite zeigt erst eine Vorschau.'}catch(e){err='Der Verlag blockiert das Laden des PDFs.'}}else err='Auf dieser Seite wurde kein PDF-Link gefunden.';
+if(pdfUrl){try{const r=await fetch(pdfUrl,{credentials:'include'});const b=await r.arrayBuffer();if(String.fromCharCode(...new Uint8Array(b.slice(0,5)))==='%PDF-')pdf=b;else err='Die Seite gibt das PDF noch nicht heraus. Öffne das PDF einmal im Browser und klick den Knopf dann direkt im PDF.'}catch(e){err='Der Verlag blockiert das Laden des PDFs.'}}else err='Auf dieser Seite wurde kein PDF-Link gefunden.';
 done=true;send()})()`;
   return 'javascript:' + encodeURIComponent(code.replace(/\n/g, ''));
 }
