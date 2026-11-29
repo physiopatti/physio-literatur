@@ -565,8 +565,25 @@ const Z = {
   async trashAtt(a) { await this.trash(a); S.atts = S.atts.filter(x => x !== a); },
   async pdfUrl(a) {
     if (ui.pdf[a.key]) return ui.pdf[a.key];
-    const r = await this.req('GET', '/items/' + a.key + '/file', {raw: true});
-    const b = await r.blob(); ui.pdf[a.key] = URL.createObjectURL(new Blob([b], {type: 'application/pdf'})); return ui.pdf[a.key];
+    if (a.linkMode === 'linked_file') throw new Error('Dieses PDF ist in Zotero nur als verknüpfte Datei auf deinem Computer gespeichert, nicht im Zotero-Online-Speicher.');
+    const base = this.base() + '/items/' + a.key + '/file', k = encodeURIComponent(settings.apiKey);
+    const tries = [
+      () => fetch(base + '?key=' + k),
+      () => fetch(base, {headers: {'Zotero-API-Key': settings.apiKey, 'Zotero-API-Version': '3'}}),
+      async () => { const r = await fetch(base + '/view/url?key=' + k); if (!r.ok) return r; return fetch((await r.text()).trim()); }
+    ];
+    let why = '';
+    for (const t of tries) {
+      try {
+        const r = await t();
+        if (r.status === 404) { why = 'Die Datei liegt nicht im Zotero-Online-Speicher (z. B. bei WebDAV-Synchronisierung oder wenn sie noch nicht hochgeladen ist).'; continue; }
+        if (!r.ok) { why = 'Zotero meldet Fehler ' + r.status + '.'; continue; }
+        const b = await r.blob(), head = String.fromCharCode(...new Uint8Array(await b.slice(0, 5).arrayBuffer()));
+        if (head !== '%PDF-') { why = 'Zotero hat keine PDF-Datei geliefert.'; continue; }
+        ui.pdf[a.key] = URL.createObjectURL(new Blob([b], {type: 'application/pdf'})); return ui.pdf[a.key];
+      } catch (e) { if (!why) why = 'Der Browser blockiert den Download aus dem Zotero-Speicher.'; }
+    }
+    throw new Error(why || 'Das PDF konnte nicht geladen werden.');
   }
 };
 const store = () => settings.mode === 'zotero' ? Z : Demo;
@@ -788,11 +805,14 @@ const AI = {
   },
   /* Frag das Paper: nur das eine Dokument als Grundlage, mit Zitaten */
   async source(i) {
+    const pdfDoc = data => ({kind: 'pdf', block: {type: 'document', source: {type: 'base64', media_type: 'application/pdf', data}, title: i.title}});
+    if (ui.b64['local:' + i.key]) return pdfDoc(ui.b64['local:' + i.key]);
+    let reason = '';
     for (const pdf of pdfsOf(i).slice().reverse()) {
-      if (!ui.b64[pdf.key]) { try { const u = await store().pdfUrl(pdf); if (u) { const buf = await (await fetch(u)).arrayBuffer(); if (buf.byteLength < 30e6) ui.b64[pdf.key] = b64(buf); } } catch (e) {} }
-      if (ui.b64[pdf.key]) return {kind: 'pdf', block: {type: 'document', source: {type: 'base64', media_type: 'application/pdf', data: ui.b64[pdf.key]}, title: i.title}}; }
-    if (i.abstract) return {kind: 'abstract', block: {type: 'document', source: {type: 'text', media_type: 'text/plain', data: i.abstract}, title: i.title + ' (nur Abstract)'}};
-    throw new Error('Für Fragen braucht das Paper ein PDF oder zumindest ein Abstract.');
+      if (!ui.b64[pdf.key]) { try { const u = await store().pdfUrl(pdf); if (u) { const buf = await (await fetch(u)).arrayBuffer(); if (buf.byteLength < 30e6) ui.b64[pdf.key] = b64(buf); else reason = 'Das PDF ist größer als 30 MB.'; } else reason = 'Im Demo-Modus gibt es kein echtes PDF.'; } catch (e) { reason = e.message; } }
+      if (ui.b64[pdf.key]) return pdfDoc(ui.b64[pdf.key]); }
+    if (i.abstract) return {kind: 'abstract', reason, block: {type: 'document', source: {type: 'text', media_type: 'text/plain', data: i.abstract}, title: i.title + ' (nur Abstract)'}};
+    throw new Error((reason ? 'PDF nicht ladbar: ' + reason + ' ' : '') + 'Wähle das PDF unten direkt für die Fragen aus – oder es braucht zumindest ein Abstract.');
   },
   async askPaper(i, history, question) {
     const src = await this.source(i);
@@ -808,7 +828,7 @@ Regeln: Antworte ausschließlich mit dem, was in diesem Dokument steht – kein 
     let j; try { j = await this.raw(build(true)); } catch (e) { if (e.status === 400 && /citation/i.test(e.message)) j = await this.raw(build(false)); else throw e; }
     let text = '', cites = [];
     (j.content || []).filter(b => b.type === 'text').forEach(b => { text += b.text; (b.citations || []).forEach(c => { const q = String(c.cited_text || '').replace(/\s+/g, ' ').trim(); if (!q) return; let n = cites.findIndex(x => x.q === q); if (n < 0) { cites.push({q, page: c.start_page_number || null}); n = cites.length - 1; } text += ' [' + (n + 1) + ']'; }); });
-    return {text: text.trim(), cites, basis: src.kind};
+    return {text: text.trim(), cites, basis: src.kind, reason: src.reason || ''};
   },
   meta(i) { return `Titel: ${i.title}\nAutoren: ${authorList(i).join('; ')}\nZeitschrift: ${i.journal}\nJahr: ${i.year}${i.doi ? '\nDOI: ' + i.doi : ''}`; },
   async summarize(i) {
@@ -997,11 +1017,12 @@ function renderDetail() {
 }
 const CHAT_EX = ['Wie war die Intervention genau dosiert?', 'Wer wurde eingeschlossen, wie viele Teilnehmende?', 'Was sind die Hauptergebnisse mit Zahlen?', 'Welche Schwächen nennen die Autoren?'];
 function chatHTML(i) {
-  const c = ui.chats[i.key] || (ui.chats[i.key] = {msgs: [], busy: false}), basis = c.basis === 'abstract' ? 'nur das Abstract' + (hasPdf(i) ? ' (das PDF ließ sich nicht laden)' : '') : c.basis === 'pdf' || hasPdf(i) ? 'das PDF' : i.abstract ? 'nur das Abstract (kein PDF vorhanden)' : '';
-  if (!basis) return '<p class="meta">Dafür braucht das Paper ein PDF oder ein Abstract.</p>';
+  const c = ui.chats[i.key] || (ui.chats[i.key] = {msgs: [], busy: false}), local = !!ui.b64['local:' + i.key], basis = local ? 'das von dir ausgewählte PDF' : c.basis === 'abstract' ? 'nur das Abstract' + (hasPdf(i) ? ' – das PDF ließ sich nicht laden' + (c.reason ? ': ' + c.reason : '') : '') : c.basis === 'pdf' || hasPdf(i) ? 'das PDF' : i.abstract ? 'nur das Abstract (kein PDF vorhanden)' : '';
+  const pick = `<label class="sm" style="cursor:pointer;color:var(--acc);text-decoration:underline">${local ? 'anderes PDF wählen' : 'PDF für die Fragen auswählen'}<input type="file" accept="application/pdf,.pdf" data-askpdf="${esc(i.key)}" style="display:none"></label>`;
+  if (!basis) return `<p class="meta">Dafür braucht das Paper ein PDF oder ein Abstract. ${pick}</p>`;
   const bubble = m => m.role === 'user' ? `<div style="margin:10px 0 4px;text-align:right"><span style="display:inline-block;background:var(--accs);color:var(--ink);border-radius:12px 12px 2px 12px;padding:7px 12px;max-width:85%;text-align:left">${esc(m.text)}</span></div>`
     : `<div style="margin:4px 0 10px;background:var(--side);border-radius:12px 12px 12px 2px;padding:10px 13px"><div style="white-space:pre-wrap;font-family:'Source Serif 4',Georgia,serif;font-size:16px;line-height:1.55">${esc(m.text)}</div>${m.cites && m.cites.length ? `<details style="margin-top:6px"><summary>Belegstellen (${m.cites.length})</summary>${m.cites.map((x, n) => `<p class="meta" style="margin:6px 0">[${n + 1}]${x.page ? ' S. ' + x.page : ''}: „${esc(x.q.length > 260 ? x.q.slice(0, 260) + '…' : x.q)}“</p>`).join('')}</details>` : ''}</div>`;
-  return `<p class="meta" style="margin:0 0 8px">Claude kennt hier nur dieses eine Paper – Grundlage: ${basis}. Antworten bitte am Original prüfen.</p>
+  return `<p class="meta" style="margin:0 0 8px">Claude kennt hier nur dieses eine Paper – Grundlage: ${esc(basis.replace(/\.$/, ''))}. Antworten bitte am Original prüfen. ${pick}</p>
     ${c.msgs.map(bubble).join('')}${c.busy ? '<p class="meta">Claude liest das Paper …</p>' : ''}
     ${c.msgs.length ? '' : `<div class="ex" style="margin:6px 0">${CHAT_EX.map(q => `<button class="chip btn" data-askex="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
     <form class="aiq" data-askform="${esc(i.key)}"><input type="text" name="q" placeholder="Frage zu diesem Paper …" aria-label="Frage zum Paper" ${c.busy ? 'disabled' : ''}><button class="primary" type="submit" ${c.busy ? 'disabled' : ''}>Fragen</button></form>
@@ -1010,7 +1031,7 @@ function chatHTML(i) {
 async function askPaper(key, q) {
   const it = S.items.find(x => x.key === key), c = ui.chats[key]; if (!it || !c || c.busy || !q) return;
   flushNote(); c.msgs.push({role: 'user', text: q}); c.busy = true; renderDetail();
-  try { const a = await AI.askPaper(it, c.msgs.slice(0, -1), q); c.msgs.push({role: 'assistant', text: a.text, cites: a.cites}); c.basis = a.basis; }
+  try { const a = await AI.askPaper(it, c.msgs.slice(0, -1), q); c.msgs.push({role: 'assistant', text: a.text, cites: a.cites}); c.basis = a.basis; c.reason = a.reason; }
   catch (e) { c.msgs.pop(); toast(e.message, true); }
   c.busy = false; if (ui.sel === key) { renderDetail(); const inp = document.querySelector('[data-askform] input'); if (inp) inp.focus(); }
 }
@@ -1226,6 +1247,8 @@ document.addEventListener('change', e => {
   if (e.target.id === 'dtarget') ui.disc.target = e.target.value || null;
   if (e.target.id === 'addColl' && e.target.value) { const it = S.items.find(x => x.key === ui.sel), k = e.target.value; run(() => store().updateItem(it, x => ({collections: [...new Set([...x.collections, k])]}))); }
   if (e.target.dataset.pdfin && e.target.files[0]) upload(e.target.dataset.pdfin, e.target.files[0]);
+  if (e.target.dataset.askpdf && e.target.files[0]) { const key = e.target.dataset.askpdf, f = e.target.files[0];
+    f.arrayBuffer().then(buf => { if (buf.byteLength > 30e6) { toast('Das PDF ist größer als 30 MB.', true); return; } ui.b64['local:' + key] = b64(buf); const c = ui.chats[key]; if (c) { c.basis = 'pdf'; c.reason = ''; } toast('PDF für die Fragen übernommen – es wird nicht hochgeladen'); renderDetail(); }); }
 });
 document.addEventListener('submit', e => { if (e.target.id === 'dform') { e.preventDefault(); const q = ($('#dq').value || '').trim(); if (!q) return; ui.disc.q = q; const src = ui.disc.src; discSearch(() => src === 'pubmed' ? Disc.pubmed(q) : Disc.openalex(q), (src === 'pubmed' ? 'PubMed' : 'OpenAlex') + ': ' + q); } });
 document.addEventListener('submit', e => { const af = e.target.dataset && e.target.dataset.askform; if (!af) return; e.preventDefault(); askPaper(af, (e.target.q.value || '').trim()); });
