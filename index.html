@@ -1655,7 +1655,7 @@ async function boot() {
   if (!boot.unlocked) { boot.unlocked = true; pickLib = await takeZoteroLogin(); await unlockFromLink(); }
   if (settings.mode === 'zotero') {
     if (!settings.apiKey || !settings.userID) { S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll(); openSettings(); bootDone(); return; }
-    S.collections = []; S.items = []; S.atts = []; S.notes = [];
+    S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll();
     await run(async () => { await Z.load();
       if (!S.collections.some(c => ui.open[c.key])) { S.collections.filter(c => !c.parent).forEach(c => ui.open[c.key] = true); LS.set('open', ui.open); }
       if (!S.collections.length) toast('Deine Bibliothek hat noch keine Ordner – in den Einstellungen kannst du die Startstruktur anlegen.'); });
@@ -1665,7 +1665,7 @@ async function boot() {
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-12-04.2';
+const APP_VERSION = '2026-12-04.3';
 let lastCheck = 0;
 function checkUpdate() {
   if (!/^https?:/.test(location.protocol) || location.hash === '#import' || Date.now() - lastCheck < 120000) return;
