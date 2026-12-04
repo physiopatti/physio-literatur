@@ -276,6 +276,11 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
     <div class="btns" style="margin-top:6px"><button id="sBm" type="button">Knopf-Code kopieren</button></div>
     <textarea id="sBmCode" rows="2" readonly style="display:none;margin-top:8px;font-size:12px" aria-label="Lesezeichen-Code"></textarea>
   </div>
+  <div class="fld">Anmelde-Link (dein Profil)
+    <small>Speichert alle Schlüssel verschlüsselt in einem persönlichen Link. Den Link als Lesezeichen ablegen (am Handy als Favorit). Fehlen die Schlüssel einmal, z. B. nach dem Feuer-Knopf, öffnest du das Lesezeichen und gibst nur dein Passwort ein. Ohne Passwort ist der Link wertlos.</small>
+    <div class="aiq" style="margin-top:6px"><input type="password" id="sPw" placeholder="Passwort wählen (mind. 8 Zeichen)" autocomplete="new-password" aria-label="Passwort für den Anmelde-Link"><button id="sPLink" type="button">Anmelde-Link erstellen</button></div>
+    <textarea id="sPCode" rows="2" readonly style="display:none;margin-top:8px;font-size:12px" aria-label="Anmelde-Link"></textarea>
+  </div>
   <div class="fld">Einstellungen übertragen
     <small>Auf ein anderes Gerät oder eine andere Adresse dieser Seite: hier „Code kopieren“, dort „Code einfügen“. Der Code enthält deine Schlüssel – behandle ihn wie ein Passwort.</small>
     <div class="btns" style="margin-top:6px"><button id="sExp" type="button">Code kopieren</button><button id="sImp" type="button">Code einfügen</button></div>
@@ -1161,10 +1166,10 @@ async function delItem(it) {
   if (!await dialog({title: 'Paper löschen?', text: '„' + it.title.slice(0, 90) + (it.title.length > 90 ? '…' : '') + '“' + (p || n ? ' – samt ' + [p ? p + ' PDF' : '', n ? n + (n === 1 ? ' Notiz' : ' Notizen') : ''].filter(Boolean).join(' und ') : '') + '. ' + (settings.mode === 'zotero' ? 'Es landet im Papierkorb von Zotero und lässt sich dort wiederherstellen.' : 'Das lässt sich nicht rückgängig machen.'), ok: 'Paper löschen', danger: true})) return;
   run(async () => { await store().trashItem(it); if (ui.sel === it.key) ui.sel = null; toast(settings.mode === 'zotero' ? 'In den Zotero-Papierkorb verschoben' : 'Paper gelöscht'); });
 }
-function dialog({title, text = '', input = null, ok = 'OK', danger = false}) {
+function dialog({title, text = '', input = null, ok = 'OK', danger = false, password = false}) {
   return new Promise(res => {
     const ov = $('#dlgOv'), d = $('#dlg');
-    d.innerHTML = `<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${input !== null ? `<input type="text" id="dlgIn" value="${esc(input)}">` : ''}<div class="btns"><button id="dlgNo">Abbrechen</button><button id="dlgOk" class="${danger ? 'primary" style="background:var(--bad);border-color:var(--bad)' : 'primary'}">${esc(ok)}</button></div>`;
+    d.innerHTML = `<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${input !== null ? `<input type="${password ? 'password' : 'text'}" id="dlgIn" value="${esc(input)}" autocomplete="${password ? 'current-password' : 'off'}">` : ''}<div class="btns"><button id="dlgNo">Abbrechen</button><button id="dlgOk" class="${danger ? 'primary" style="background:var(--bad);border-color:var(--bad)' : 'primary'}">${esc(ok)}</button></div>`;
     ov.classList.add('show');
     const close = v => { ov.classList.remove('show'); document.removeEventListener('keydown', key, true); res(v); };
     const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } if (e.key === 'Enter' && input !== null) { e.preventDefault(); close($('#dlgIn').value.trim() || null); } };
@@ -1463,6 +1468,14 @@ $('#sImpGo').onclick = async () => {
   catch (e) { res.innerHTML = '<span class="bad-t">Der Code ist ungültig oder unvollständig.</span>'; return; }
   $('#setOv').classList.remove('show'); ui.sel = null; toast('Einstellungen übernommen'); await boot();
 };
+$('#sPLink').onclick = async () => {
+  const pw = $('#sPw').value;
+  if (pw.length < 8) { toast('Bitte ein Passwort mit mindestens 8 Zeichen wählen.', true); return; }
+  if (!settings.apiKey && !settings.aiKey) { toast('Trage zuerst deine Schlüssel ein und speichere sie.', true); return; }
+  const link = await makeProfileLink(pw), t = $('#sPCode'); $('#sPw').value = '';
+  t.style.display = ''; t.value = link; t.select();
+  try { await navigator.clipboard.writeText(link); toast('Anmelde-Link kopiert – jetzt als Lesezeichen speichern'); } catch (e) { toast('Link ist markiert – kopiere ihn mit Strg+C und speichere ihn als Lesezeichen'); }
+};
 $('#sReset').onclick = async () => { if (await dialog({title: 'Demo zurücksetzen?', text: 'Alle Änderungen an den Beispieldaten gehen verloren.', ok: 'Zurücksetzen', danger: true})) { Demo.reset(); ui.sel = null; $('#setOv').classList.remove('show'); renderAll(); toast('Demo zurückgesetzt'); } };
 $('#sTree').onclick = async () => {
   if (!settings.apiKey || !settings.userID) { toast('Bitte zuerst verbinden und speichern.', true); return; }
@@ -1527,7 +1540,31 @@ if (location.hash === '#import' && window.opener) {
     $('#addRes').innerHTML = `<div class="box"><p><b>${esc(d.title || 'Ohne Titel')}</b></p><p class="meta">${d.doi ? 'DOI ' + esc(d.doi) : 'Keine DOI gefunden'} · ${d.pdf ? '<span class="ok-t">PDF übernommen (' + (d.pdf.byteLength > 1048576 ? (d.pdf.byteLength / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(d.pdf.byteLength / 1024)) + ' KB') + ')</span>' : '<span class="bad-t">Kein PDF – ' + esc(d.err || 'unbekannter Grund') + '</span>'}</p><p class="meta">Ordner wählen und „Speichern“ drücken.</p></div>`;
   });
 }
+/* ---------- Anmelde-Link: Schlüssel mit Passwort verschlüsselt (AES-GCM, PBKDF2 600 000 Runden), kein Server ---------- */
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+async function pwKey(pw, salt) { const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']); }
+async function makeProfileLink(pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new TextEncoder().encode(JSON.stringify(Object.fromEntries(SET_KEYS.map(k => [k, settings[k]]))));
+  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await pwKey(pw, salt), data);
+  return APP_URL + '#p=1.' + b64u(salt) + '.' + b64u(iv) + '.' + b64u(ct);
+}
+async function openProfile(code, pw) {
+  const [v, s, i, c] = code.split('.'); if (v !== '1' || !c) throw new Error('bad');
+  const plain = await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64u(i)}, await pwKey(pw, unb64u(s)), unb64u(c));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+async function unlockFromLink() {
+  const m = location.hash.match(/^#p=([\w.-]+)$/); if (!m || (settings.mode === 'zotero' && settings.apiKey && settings.userID)) return;
+  for (let tries = 0; tries < 5; tries++) {
+    const pw = await dialog({title: 'Profil entsperren', text: tries ? 'Das Passwort passt nicht. Bitte nochmal versuchen.' : 'Gib das Passwort deines Anmelde-Links ein, um deine Schlüssel wiederherzustellen.', input: '', ok: 'Entsperren', password: true});
+    if (!pw) return;
+    try { const o = await openProfile(m[1], pw); SET_KEYS.forEach(k => { if (o[k] !== undefined) settings[k] = o[k]; }); saveSettings(); toast('Profil entsperrt – deine Schlüssel sind wieder da'); return; } catch (e) {}
+  }
+}
 async function boot() {
+  if (!boot.unlocked) { boot.unlocked = true; await unlockFromLink(); }
   if (settings.mode === 'zotero') {
     if (!settings.apiKey || !settings.userID) { S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll(); openSettings(); bootDone(); return; }
     S.collections = []; S.items = []; S.atts = []; S.notes = [];
@@ -1539,7 +1576,7 @@ async function boot() {
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-11-29.15';
+const APP_VERSION = '2026-12-04.1';
 let lastCheck = 0;
 function checkUpdate() {
   if (!/^https?:/.test(location.protocol) || location.hash === '#import' || Date.now() - lastCheck < 120000) return;
