@@ -32,7 +32,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .ghost:hover{background:var(--accs);border-color:transparent}
 .danger{color:var(--bad)}
 .sm{min-height:32px;padding:4px 10px;font-size:13.5px}
-input[type=text],input[type=url],input[type=search],input[type=password],input[type=email],input[type=number],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;font-size:16px;min-height:40px;width:100%}
+input[type=text],input[type=url],input[type=search],input[type=password],input[type=email],input[type=number],input[type=date],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;font-size:16px;min-height:40px;width:100%}
 a{color:var(--acc)}
 h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;margin:0}
 /* Kopfzeile */
@@ -98,6 +98,21 @@ details.man{margin:8px 0;font-size:13.5px}details.man summary{cursor:pointer;col
 .drop{box-shadow:inset 0 0 0 2px var(--acc)!important;background:var(--accs)!important}
 .rename{font-size:14px;min-height:28px;padding:2px 6px}
 .hint{font-size:12.5px;color:var(--muted);padding:14px 8px 0;line-height:1.45}
+.d-lib{background:transparent;border:2px solid var(--acc);border-radius:3px}.d-lib.on{background:var(--acc)}
+.trow{display:flex;gap:12px;padding:11px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.trow:hover{background:light-dark(#f3f2ee,#1d2425)}
+.trow.on{background:var(--accs);border-color:light-dark(#cfe0e5,#2c4a52)}
+.trow h3{font-size:15.5px;line-height:1.3;margin:3px 0 2px;font-family:inherit;font-weight:500}
+.trow.done h3{text-decoration:line-through;color:var(--muted)}
+.tadd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tadd input{flex:1 1 220px}
+.tadd select{width:auto;flex:0 0 auto}
+.chip.over{background:var(--bad);color:#fff}
+.chip.lst{background:var(--accs);color:var(--acc)}
+.tform .fld{margin:10px 0}
+.tform textarea{min-height:110px;width:100%}
+.tgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+@media(max-width:560px){.tgrid{grid-template-columns:minmax(0,1fr)}}
 /* Liste */
 .lh{position:sticky;top:0;background:var(--bg);z-index:2;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
 .lh h1{font-size:26px;line-height:1.1;text-wrap:balance}
@@ -244,7 +259,7 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
 <header class="top">
   <button id="menuBtn" class="ghost" aria-label="Ordner anzeigen">☰</button>
   <div class="brand"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="42" width="50" height="13" rx="3.5" fill="var(--acc)"/><rect x="15" y="26.5" width="34" height="13" rx="3.5" fill="var(--acc)" opacity=".55"/><rect x="23" y="11" width="18" height="13" rx="3.5" fill="var(--ok)"/></svg><span>EBP Practitioner</span></div>
-  <nav class="tabs"><button data-tab="lib" class="on">Bibliothek</button><button data-tab="disc">Entdecken</button></nav>
+  <nav class="tabs"><button data-tab="lib" class="on">Bibliothek</button><button data-tab="todo">To-dos</button><button data-tab="disc">Entdecken</button></nav>
   <div class="sp"></div>
   <span class="mode" id="modeLbl"></span>
   <button id="profBtn" class="prof" title="Anmelden oder Profil wechseln" aria-label="Anmelden oder Profil wechseln"></button>
@@ -497,7 +512,10 @@ function mapItem(o) { const d = o.data; return {key: o.key, version: o.version, 
 function mapAtt(o) { const d = o.data; return {key: o.key, version: o.version, parent: d.parentItem, title: d.title || d.filename || 'PDF', contentType: d.contentType || '', linkMode: d.linkMode, filename: d.filename || ''}; }
 const toZ = p => { const o = Object.assign({}, p); if (o.tags) o.tags = o.tags.map(t => ({tag: t})); delete o.year; return o; };
 const Z = {
-  base() { return /^group:\d+$/.test(settings.lib || '') ? API + '/groups/' + settings.lib.slice(6) : API + '/users/' + settings.userID; },
+  base() { return this.libBase(settings.lib); },
+  libBase(lib) { return /^group:\d+$/.test(lib || '') ? API + '/groups/' + lib.slice(6) : API + '/users/' + settings.userID; },
+  async allAbs(url) { let out = [], start = 0; for (;;) { const arr = await this.req('GET', url + (url.includes('?') ? '&' : '?') + 'limit=100&start=' + start, {abs: true}); out = out.concat(arr); start += arr.length; if (arr.length < 100) break; } return out; },
+  async refreshGroups() { const g = await this.req('GET', API + '/users/' + settings.userID + '/groups', {abs: true}); const ng = g.map(x => ({id: String(x.id), name: (x.data && x.data.name) || ('Gruppe ' + x.id)})); const ch = JSON.stringify(ng) !== JSON.stringify(settings.groups || []); settings.groups = ng; return ch; },
   async req(method, path, {body, version, headers = {}, abs = false, raw = false} = {}) {
     const h = Object.assign({'Zotero-API-Key': settings.apiKey, 'Zotero-API-Version': '3'}, headers);
     if (body !== undefined && !h['Content-Type']) h['Content-Type'] = 'application/json';
@@ -948,8 +966,13 @@ function treeHTML(parent, depth) {
     </div>${has && open ? `<ul>${treeHTML(c.key, depth + 1)}</ul>` : ''}</li>`;
   }).join('');
 }
+function libsHTML() {
+  const L = libs(); if (L.length < 2) return '';
+  return `<div class="sh" style="padding-top:2px">Bibliotheken</div><ul class="views">${L.map(l => `<li><div class="vw${l.id === (settings.lib || 'user') ? ' on' : ''}" data-lib="${esc(l.id)}" tabindex="0" title="${esc(l.name)}"><span class="dot d-lib${l.id === (settings.lib || 'user') ? ' on' : ''}"></span><span class="nm">${esc(l.name)}</span></div></li>`).join('')}</ul>`;
+}
 function renderSide() {
-  $('#side').innerHTML = `<div class="sh" style="padding-top:2px">Leseliste</div><ul class="views">${VIEWS.map(([k, l, d]) => { const n = S.items.filter(viewFilter[k]).length; const late = k === 'req' ? S.items.filter(i => isReq(i) && daysSince(reqDate(i) || today()) >= settings.remindDays).length : 0;
+  if (ui.tab === 'todo') { $('#side').innerHTML = todoSideHTML(); return; }
+  $('#side').innerHTML = libsHTML() + `<div class="sh">Leseliste</div><ul class="views">${VIEWS.map(([k, l, d]) => { const n = S.items.filter(viewFilter[k]).length; const late = k === 'req' ? S.items.filter(i => isReq(i) && daysSince(reqDate(i) || today()) >= settings.remindDays).length : 0;
       return `<li><div class="vw${ui.view === k ? ' on' : ''}" data-view="${k}" tabindex="0"><span class="dot ${d}"></span><span class="nm">${l}</span><span class="cnt">${late ? `<b style="color:var(--warn)">${late} fällig</b> · ` : ''}${n}</span></div></li>`; }).join('')}</ul>
     <div class="sh" data-rootdrop="1">Ordner <button class="ghost" data-addsub="" title="Neuen Hauptordner anlegen">+ Ordner</button></div>
     <ul class="tree">${treeHTML(null, 0) || '<li class="hint">Noch keine Ordner. Lege oben einen an oder übernimm die Startstruktur in den Einstellungen.</li>'}</ul>
@@ -963,6 +986,7 @@ function rowHTML(i) {
     <p class="chips">${pdf ? '' : '<span class="chip miss">PDF fehlt</span>'}${q ? `<span class="chip req${d >= settings.remindDays ? ' late' : ''}">angefragt · vor ${d} ${d === 1 ? 'Tag' : 'Tagen'}</span>` : ''}${nn ? `<span class="chip">${nn} ${nn === 1 ? 'Notiz' : 'Notizen'}</span>` : ''}</p></div></article>`;
 }
 function renderList() {
+  if (ui.tab === 'todo') { $('#list').innerHTML = todoListHTML(); return; }
   if (ui.tab === 'disc') { $('#list').innerHTML = discHTML(); if (ui.disc.map && !ui.disc.loading) drawMap(); return; }
   const arr = viewItems();
   const title = ui.view === 'coll' ? (collByKey(ui.coll) || {}).name || 'Ordner' : VIEWS.find(v => v[0] === ui.view)[1];
@@ -1009,8 +1033,9 @@ function reqText(i) {
 function renderDetail() {
   flushNote();
   const el = $('#detail'), i = S.items.find(x => x.key === ui.sel);
-  el.classList.toggle('show', !!i && ui.tab === 'lib');
+  el.classList.toggle('show', (!!i && ui.tab === 'lib') || (ui.tab === 'todo' && !!(ui.tSel || ui.tNew)));
   if (ui.tab === 'disc') { el.innerHTML = ''; return; }
+  if (ui.tab === 'todo') { el.innerHTML = todoDetailHTML(); el.scrollTop = 0; return; }
   if (!i) { el.innerHTML = '<p class="empty" style="padding-top:20vh">Wähle links ein Paper aus, um PDF, Notizen und Lesestatus zu sehen.</p>'; return; }
   const r = isRead(i), pdfs = pdfsOf(i), q = i.tags.includes(settings.tagReq), rd = reqDate(i), ns = notesOf(i);
   let cur = ui.newNote ? null : (ns.find(n => n.key === ui.noteKey) || ns[0] || null); ui.noteKey = cur ? cur.key : null;
@@ -1059,6 +1084,7 @@ function renderDetail() {
       ${ui.tldr && ui.tldr.key === i.key ? `<div class="box"><p>${esc(ui.tldr.text || 'Semantic Scholar hat für dieses Paper keine Kurzfassung.')}</p>${ui.tldr.text ? '<p class="meta">KI-Kurzfassung von Semantic Scholar, auf Englisch</p>' : ''}</div>` : ''}
       ${i.doi ? '' : '<p class="meta" style="margin-top:8px">Ähnliche Arbeiten und Kurzfassung brauchen eine DOI im Eintrag.</p>'}</div>
     ${i.abstract ? `<div class="sec"><details><summary>Abstract</summary><p class="abs">${esc(i.abstract)}</p></details></div>` : ''}
+    <div class="sec"><h4>Aufgaben</h4><div class="btns"><button data-todofor="${esc(i.key)}">＋ To-do zu diesem Paper</button>${todosForPaper(i.key).map(t => `<button class="chip btn lst" data-gotodo="${esc(t.lib + '|' + t.key)}">${t.done ? '✔ ' : ''}${esc(t.title)} · ${esc(libName(t.lib))}</button>`).join('')}</div></div>
     <div class="sec"><h4>Eintrag</h4><div class="btns"><button class="danger" data-delitem="${esc(i.key)}">Paper löschen</button><span class="meta">${settings.mode === 'zotero' ? 'Landet im Papierkorb von Zotero und lässt sich dort wiederherstellen.' : 'Entfernt das Paper mit PDF und Notizen.'} Tastenkürzel: Entf</span></div></div>
   </div>`;
   el.scrollTop = 0;
@@ -1127,7 +1153,7 @@ function resHTML(r, ix) {
 function renderAll() {
   $('#app').classList.toggle('wide', ui.tab === 'disc');
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
-  $('#modeLbl').innerHTML = isConn(settings) ? 'Zotero · <b>' + esc(/^group:/.test(settings.lib || '') ? (settings.libName || 'Gruppe') : 'Meine Bibliothek') + '</b>' : '<b>Nicht angemeldet</b>';
+  $('#modeLbl').innerHTML = isConn(settings) ? 'Zotero · <b>' + esc(libName(settings.lib || 'user')) + '</b>' : '<b>Nicht angemeldet</b>';
   renderProfSel();
   $('#reloadBtn').style.display = settings.mode === 'zotero' ? '' : 'none';
   const qFocus = document.activeElement && document.activeElement.id === 'q', pos = qFocus ? document.activeElement.selectionStart : 0;
@@ -1210,12 +1236,151 @@ function startRename(key) {
   inp.onclick = e => e.stopPropagation();
 }
 
+/* ---------- Mehrere Bibliotheken ---------- */
+const libs = () => isConn(settings) ? [{id: 'user', name: 'Privat'}].concat((settings.groups || []).map(g => ({id: 'group:' + g.id, name: g.name}))) : [];
+const libName = id => (libs().find(l => l.id === id) || {name: id === 'user' ? 'Privat' : (settings.libName || 'Gruppe')}).name;
+const libCache = {};
+async function switchLib(id, keepView) {
+  const cur = settings.lib || 'user'; if (id === cur) return;
+  flushNote(); libCache[cur] = {collections: S.collections, items: S.items, atts: S.atts, notes: S.notes};
+  const g = (settings.groups || []).find(x => 'group:' + x.id === id);
+  settings.lib = id; settings.libName = g ? g.name : ''; saveSettings();
+  Object.assign(ui, {sel: null, coll: null, noteKey: null, newNote: false, oaFind: null}); if (!keepView) { ui.view = 'unread'; ui.filt = 'all'; }
+  const c = libCache[id];
+  if (c) { Object.assign(S, c); renderAll(); } else { S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll(); await run(() => Z.load()); }
+}
+
+/* ---------- To-do-Listen: Notizen mit Tag „📋 To-do“ in der jeweiligen Zotero-Bibliothek ---------- */
+const TODO_TAG = '📋 To-do', DONE_TAG = '✔ erledigt';
+const T = {lists: {}, err: {}, loading: false};
+Object.assign(ui, {tView: 'open', tFilt: 'open', tSel: null, tNew: null});
+const isoToDe = d => d ? d.split('-').reverse().join('.') : '';
+function todoHTMLFor(t) {
+  const meta = {t: t.title, due: t.due || '', who: t.who || '', desc: t.desc || '', paper: t.paper || null, by: t.by || ''};
+  const lines = [t.due && '<strong>Fällig:</strong> ' + esc(isoToDe(t.due)), t.who && '<strong>Zuständig:</strong> ' + esc(t.who), t.paper && '<strong>Paper:</strong> ' + esc(t.paper.title || '')].filter(Boolean);
+  return `<h1>${esc(t.title)}</h1>${lines.length ? '<p>' + lines.join('<br>') + '</p>' : ''}${t.desc ? t.desc.split(/\n+/).map(x => '<p>' + esc(x) + '</p>').join('') : ''}<p>ebp-todo ${esc(JSON.stringify(meta))}</p>`;
+}
+function parseTodo(o, lib) {
+  const d = o.data, doc = new DOMParser().parseFromString(d.note || '', 'text/html');
+  let meta = null; [...doc.querySelectorAll('p')].forEach(p => { const m = p.textContent.match(/^\s*ebp-todo\s+(\{[\s\S]*\})\s*$/); if (m) { try { meta = JSON.parse(m[1]); } catch (e) {} } });
+  const h = doc.querySelector('h1,h2,h3'), tags = (d.tags || []).map(x => x.tag);
+  return {lib, key: o.key, version: o.version, title: (meta && meta.t) || (h ? h.textContent : (doc.body.textContent || '').trim().slice(0, 80)) || 'To-do', due: (meta && meta.due) || '', who: (meta && meta.who) || '', desc: (meta && meta.desc) || '', paper: (meta && meta.paper) || null, by: (meta && meta.by) || '', done: tags.includes(DONE_TAG), added: d.dateAdded || ''};
+}
+async function loadTodos() {
+  if (!isConn(settings)) return; T.loading = true;
+  await Promise.all(libs().map(async l => { try { const arr = await Z.allAbs(Z.libBase(l.id) + '/items?itemType=note&tag=' + encodeURIComponent(TODO_TAG)); T.lists[l.id] = arr.map(o => parseTodo(o, l.id)); delete T.err[l.id]; } catch (e) { T.err[l.id] = e.message; if (!T.lists[l.id]) T.lists[l.id] = []; } }));
+  T.loading = false; if (ui.tab === 'todo') renderAll(); else if (ui.sel) renderDetail();
+}
+const allTodos = () => libs().flatMap(l => T.lists[l.id] || []);
+const meNames = () => [settings.myName, settings.username].filter(Boolean).map(x => x.toLowerCase().split(/[ ,]+/)[0]).filter(Boolean);
+const isMine = t => { const w = (t.who || '').toLowerCase(); return !!w && meNames().some(n => w.includes(n)); };
+const isOver = t => !t.done && t.due && t.due < today();
+const todosForPaper = key => allTodos().filter(t => t.paper && t.paper.key === key && t.paper.lib === (settings.lib || 'user'));
+function todoSort(a, b) { return (a.done - b.done) || ((a.due || '9999') < (b.due || '9999') ? -1 : (a.due || '9999') > (b.due || '9999') ? 1 : 0) || (a.added < b.added ? 1 : -1); }
+function todoViewItems() {
+  const multi = ui.tView === 'open' || ui.tView === 'mine';
+  let arr = multi ? allTodos().filter(t => !t.done) : (T.lists[ui.tView] || []);
+  if (ui.tView === 'mine') arr = arr.filter(isMine);
+  if (!multi) arr = arr.filter(t => ui.tFilt === 'all' || (ui.tFilt === 'done' ? t.done : !t.done));
+  return arr.slice().sort(todoSort);
+}
+function todoSideHTML() {
+  const L = libs(), open = allTodos().filter(t => !t.done), mine = open.filter(isMine), over = x => x.filter(isOver).length;
+  const vw = (k, label, n, o, dot) => `<li><div class="vw${ui.tView === k ? ' on' : ''}" data-tview="${esc(k)}" tabindex="0"><span class="dot ${dot}"></span><span class="nm">${esc(label)}</span><span class="cnt">${o ? `<b style="color:var(--bad)">${o} überfällig</b> · ` : ''}${n || ''}</span></div></li>`;
+  return `<div class="sh" style="padding-top:2px">Übersicht</div><ul class="views">${vw('open', 'Alle offenen', open.length, over(open), 'd-unread')}${vw('mine', 'Mir zugewiesen', mine.length, over(mine), 'd-req')}</ul>
+    <div class="sh">Listen</div><ul class="views">${L.map(l => { const o = (T.lists[l.id] || []).filter(t => !t.done); return vw(l.id, l.name, o.length, over(o), 'd-lib'); }).join('')}</ul>
+    ${Object.keys(T.err).length ? `<p class="hint bad-t">Nicht geladen: ${esc(Object.keys(T.err).map(libName).join(', '))}</p>` : ''}
+    <p class="hint">Jede Liste gehört zu einer Zotero-Bibliothek: „Privat“ siehst nur du, eine Gruppe sehen alle ihre Mitglieder. Für ein Team auf zotero.org eine eigene Gruppe anlegen und die Kolleg:innen einladen.</p>`;
+}
+function todoRowHTML(t) {
+  const multi = ui.tView === 'open' || ui.tView === 'mine';
+  return `<article class="trow${ui.tSel === t.lib + '|' + t.key ? ' on' : ''}${t.done ? ' done' : ''}" data-tsel="${esc(t.lib + '|' + t.key)}" tabindex="0">
+    <button class="chk${t.done ? ' on' : ''}" data-tdone="${esc(t.lib + '|' + t.key)}" title="${t.done ? 'Wieder öffnen' : 'Als erledigt abhaken'}" aria-label="${t.done ? 'Wieder öffnen' : 'Als erledigt abhaken'}"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div><h3>${esc(t.title)}</h3><p class="chips">${multi ? `<span class="chip lst">${esc(libName(t.lib))}</span>` : ''}${t.due ? `<span class="chip${isOver(t) ? ' over' : ''}">${isOver(t) ? 'überfällig · ' : 'fällig '}${esc(isoToDe(t.due))}</span>` : ''}${t.who ? `<span class="chip">👤 ${esc(t.who)}</span>` : ''}${t.paper ? `<span class="chip">📄 ${esc((t.paper.title || '').slice(0, 50))}${(t.paper.title || '').length > 50 ? '…' : ''}</span>` : ''}${t.desc ? '<span class="chip">✎ Notiz</span>' : ''}</p></div></article>`;
+}
+function todoListHTML() {
+  if (!isConn(settings)) return '<p class="empty">Bitte zuerst anmelden.</p>';
+  const multi = ui.tView === 'open' || ui.tView === 'mine', arr = todoViewItems(), L = libs();
+  const title = ui.tView === 'open' ? 'Alle offenen To-dos' : ui.tView === 'mine' ? 'Mir zugewiesen' : libName(ui.tView);
+  const sub = ui.tView === 'open' ? 'Aus allen deinen Listen' : ui.tView === 'mine' ? 'Zuständig: ' + (settings.myName || settings.username || '–') + ' (Name unter Einstellungen → Über mich)' : (ui.tView === 'user' ? 'Nur für dich sichtbar' : 'Für alle Mitglieder dieser Zotero-Gruppe sichtbar');
+  const target = multi ? (ui.tAddLib || 'user') : ui.tView;
+  return `<div class="lh"><h1>${esc(title)}</h1><p class="sub">${esc(sub)} · ${arr.length} ${arr.length === 1 ? 'To-do' : 'To-dos'}</p>
+    <div class="tadd"><input type="text" id="tQuick" placeholder="Neues To-do – Enter zum Speichern" aria-label="Neues To-do">${multi ? `<select id="tAddLib" aria-label="In Liste">${L.map(l => `<option value="${esc(l.id)}" ${l.id === target ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>` : ''}<button class="primary" data-tnew>＋ Mit Details</button></div>
+    ${multi ? '' : `<div class="lrow" style="margin-top:10px"><div class="seg">${[['open', 'Offen'], ['done', 'Erledigt'], ['all', 'Alle']].map(([k, l]) => `<button data-tfilt="${k}" class="${ui.tFilt === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`}</div>
+    <div class="rows">${arr.map(todoRowHTML).join('') || `<p class="empty">${T.loading ? 'To-dos werden geladen …' : 'Keine offenen To-dos.'}</p>`}</div>`;
+}
+function findTodo(id) { const [lib, key] = (id || '').split('|'); return (T.lists[lib] || []).find(t => t.key === key) || null; }
+function paperOptions() { return S.items.slice().sort((a, b) => a.title.localeCompare(b.title)).map(i => `<option value="${esc(i.title)}"></option>`).join(''); }
+function whoOptions() { const set = new Set([settings.myName, settings.username, ...allTodos().map(t => t.who)].filter(Boolean)); return [...set].map(w => `<option value="${esc(w)}"></option>`).join(''); }
+function todoDetailHTML() {
+  const t = ui.tNew || findTodo(ui.tSel);
+  if (!t) return '<p class="empty" style="padding-top:20vh">Wähle ein To-do aus oder lege ein neues an.</p>';
+  const isNew = !!ui.tNew, L = libs(), pLib = t.paper ? t.paper.lib : (settings.lib || 'user');
+  return `<div class="card tform"><button class="back" data-tclose>← Zurück zur Liste</button>
+    <p class="kind">${isNew ? 'Neues To-do' : 'To-do · ' + esc(libName(t.lib))}${t.by && !isNew ? ' · angelegt von ' + esc(t.by) : ''}</p>
+    <label class="fld">Was ist zu tun?<input type="text" id="tTitle" value="${esc(t.title)}" placeholder="z. B. Leitlinie Frozen Shoulder lesen und zusammenfassen"></label>
+    <div class="tgrid">
+      <label class="fld">Liste${isNew ? `<select id="tLib">${L.map(l => `<option value="${esc(l.id)}" ${l.id === t.lib ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>` : `<input type="text" value="${esc(libName(t.lib))}" disabled>`}</label>
+      <label class="fld">Fällig am<input type="date" id="tDue" value="${esc(t.due)}"></label>
+      <label class="fld">Zuständig<input type="text" id="tWho" list="tWhoL" value="${esc(t.who)}" placeholder="Name"><datalist id="tWhoL">${whoOptions()}</datalist></label>
+      <label class="fld">Paper (aus „${esc(libName(settings.lib || 'user'))}“)<input type="text" id="tPaper" list="tPaperL" value="${esc(t.paper ? t.paper.title : '')}" placeholder="Titel tippen oder leer lassen"><datalist id="tPaperL">${paperOptions()}</datalist>${t.paper && pLib !== (settings.lib || 'user') ? `<small>Verknüpft mit einem Paper aus „${esc(libName(pLib))}“</small>` : ''}${t.paper && pLib === 'user' && t.lib !== 'user' ? '<small>Das Paper liegt in deiner privaten Bibliothek – das Team sieht nur den Titel. Für gemeinsames Lesen das Paper in die Gruppe legen.</small>' : ''}</label>
+    </div>
+    <label class="fld">Notiz<textarea id="tDesc" placeholder="Details, Links, Absprachen …">${esc(t.desc)}</textarea></label>
+    <div class="btns" style="justify-content:flex-start;margin-top:12px"><button class="primary" data-tsave>${isNew ? 'To-do anlegen' : 'Speichern'}</button>${t.paper ? `<button data-tpaper="${esc(t.paper.lib + '|' + t.paper.key)}">📄 Paper öffnen</button>` : ''}${isNew ? '<button data-tclose>Abbrechen</button>' : `<button data-tdone="${esc(t.lib + '|' + t.key)}">${t.done ? 'Wieder öffnen' : '✔ Erledigt'}</button><button class="danger ghost" data-tdel="${esc(t.lib + '|' + t.key)}">Löschen</button>`}</div>
+    <p class="meta" style="margin-top:14px">Wird als Notiz mit dem Tag „${TODO_TAG}“ in der Zotero-Bibliothek der Liste gespeichert und ist dort auch in der Zotero-App sichtbar.</p></div>`;
+}
+function newTodo(o) { return Object.assign({lib: ui.tView === 'open' || ui.tView === 'mine' ? (ui.tAddLib || 'user') : ui.tView, key: '', title: '', due: '', who: '', desc: '', paper: null, done: false, by: settings.myName || settings.username || ''}, o); }
+async function todoReq(t, method, body) {
+  const url = Z.libBase(t.lib) + '/items' + (t.key ? '/' + t.key : '');
+  if (method === 'POST') { const res = await Z.req('POST', url, {abs: true, body: [body]}); const ok = res && res.successful && res.successful['0']; if (!ok) { const f = res && res.failed && res.failed['0']; throw new Error('Anlegen fehlgeschlagen: ' + (f ? f.message : 'keine Schreibrechte in dieser Bibliothek?')); } t.key = ok.key; t.version = ok.version; return; }
+  const go = async () => { const r = await Z.req(method, url, {abs: true, body, version: t.version, raw: true}); const lv = r.headers.get('Last-Modified-Version'); if (lv) t.version = +lv; };
+  try { await go(); } catch (e) { if (e.status !== 412) throw e; const f = await Z.req('GET', url, {abs: true}); t.version = f.version; await go(); }
+}
+const todoTags = t => [{tag: TODO_TAG}].concat(t.done ? [{tag: DONE_TAG}] : []);
+async function saveTodo(t, isNew) {
+  if (isNew) { await todoReq(t, 'POST', {itemType: 'note', note: todoHTMLFor(t), tags: todoTags(t), collections: [], relations: {}}); t.added = new Date().toISOString(); (T.lists[t.lib] = T.lists[t.lib] || []).push(t); }
+  else await todoReq(t, 'PATCH', {note: todoHTMLFor(t), tags: todoTags(t)});
+}
+function readTodoForm(t) {
+  const pt = $('#tPaper').value.trim(), it = pt && S.items.find(i => i.title === pt);
+  const paper = !pt ? null : it ? {lib: settings.lib || 'user', key: it.key, title: it.title} : (t.paper && t.paper.title === pt ? t.paper : null);
+  if (pt && !paper) { toast('Dieses Paper gibt es in der aktuellen Bibliothek nicht – bitte aus der Liste wählen.', true); return false; }
+  Object.assign(t, {title: $('#tTitle').value.trim(), due: $('#tDue').value, who: $('#tWho').value.trim(), desc: $('#tDesc').value.trim(), paper});
+  if ($('#tLib')) t.lib = $('#tLib').value;
+  if (!t.title) { toast('Bitte beschreibe kurz, was zu tun ist.', true); return false; }
+  return true;
+}
+async function todoClick(ds) {
+  if (ds.tview) { ui.tView = ds.tview; ui.tFilt = 'open'; ui.tSel = null; ui.tNew = null; $('#side').classList.remove('show'); renderAll(); return true; }
+  if (ds.tfilt) { ui.tFilt = ds.tfilt; renderList(); return true; }
+  if (ds.tsel && !ds.tdone) { ui.tSel = ds.tsel; ui.tNew = null; renderList(); renderDetail(); return true; }
+  if ('tnew' in ds) { ui.tSel = null; ui.tNew = newTodo({title: ($('#tQuick') || {}).value || '', lib: ($('#tAddLib') || {}).value || newTodo().lib}); renderList(); renderDetail(); const x = $('#tTitle'); if (x) x.focus(); return true; }
+  if ('tclose' in ds) { ui.tSel = null; ui.tNew = null; renderList(); renderDetail(); return true; }
+  if ('tsave' in ds) { const isNew = !!ui.tNew, t = isNew ? ui.tNew : findTodo(ui.tSel); if (!t) return true; const bak = Object.assign({}, t); if (!readTodoForm(t)) return true;
+    run(async () => { try { await saveTodo(t, isNew); } catch (e) { if (!isNew) Object.assign(t, bak); throw e; } if (isNew) { ui.tNew = null; ui.tSel = t.lib + '|' + t.key; } toast(isNew ? 'To-do angelegt in „' + libName(t.lib) + '“' : 'Gespeichert'); }); return true; }
+  if (ds.tdone) { const t = findTodo(ds.tdone); if (!t) return true; t.done = !t.done; renderList(); if (ui.tSel === ds.tdone) renderDetail();
+    run(async () => { try { await saveTodo(t, false); } catch (e) { t.done = !t.done; throw e; } }); return true; }
+  if (ds.tdel) { const t = findTodo(ds.tdel); if (!t || !await dialog({title: 'To-do löschen?', text: '„' + t.title + '“ landet im Papierkorb von „' + libName(t.lib) + '“ in Zotero.', ok: 'Löschen', danger: true})) return true;
+    run(async () => { await todoReq(t, 'PATCH', {deleted: 1}); T.lists[t.lib] = T.lists[t.lib].filter(x => x !== t); ui.tSel = null; toast('To-do gelöscht'); }); return true; }
+  if (ds.tpaper) { const [lib, key] = ds.tpaper.split('|'); ui.tab = 'lib'; if (lib !== (settings.lib || 'user')) await switchLib(lib); ui.view = 'all'; ui.coll = null; ui.sel = key; ui.noteKey = null; ui.newNote = false; renderAll(); if (!S.items.find(i => i.key === key)) toast('Das Paper ist nicht mehr in der Bibliothek.', true); return true; }
+  if (ds.todofor) { const it = S.items.find(i => i.key === ds.todofor); ui.tab = 'todo'; ui.tSel = null; ui.tNew = newTodo({lib: settings.lib || 'user', title: it ? 'Lesen: ' + it.title.slice(0, 80) : '', paper: it ? {lib: settings.lib || 'user', key: it.key, title: it.title} : null}); renderAll(); const x = $('#tTitle'); if (x) { x.focus(); x.select(); } return true; }
+  if (ds.gotodo) { ui.tab = 'todo'; ui.tNew = null; ui.tSel = ds.gotodo; ui.tView = ds.gotodo.split('|')[0]; ui.tFilt = 'all'; renderAll(); return true; }
+  if (ds.lib) { ui.tab = 'lib'; $('#side').classList.remove('show'); await switchLib(ds.lib); return true; }
+  return false;
+}
+document.addEventListener('keydown', e => {
+  if (e.target && e.target.id === 'tQuick' && e.key === 'Enter') { const v = e.target.value.trim(); if (!v) return; const t = newTodo({title: v, lib: ($('#tAddLib') || {}).value || newTodo().lib});
+    run(async () => { await saveTodo(t, true); toast('To-do angelegt in „' + libName(t.lib) + '“'); }).then(() => { const q = $('#tQuick'); if (q) q.focus(); }); }
+});
+document.addEventListener('change', e => { if (e.target && e.target.id === 'tAddLib') ui.tAddLib = e.target.value; });
+
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('button,[data-view],[data-pick],[data-item],[data-mnode],a,label');
+  const t = e.target.closest('button,[data-view],[data-pick],[data-item],[data-mnode],[data-tview],[data-tsel],[data-lib],a,label');
   if (!t) return;
   const ds = t.dataset;
   if (ds.tab) { ui.tab = ds.tab; renderAll(); return; }
+  if (await todoClick(ds)) return;
   if (ds.view) { ui.view = ds.view; ui.coll = null; ui.filt = 'all'; ui.tab = 'lib'; $('#side').classList.remove('show'); renderAll(); return; }
   if (ds.tog) { ui.open[ds.tog] = !ui.open[ds.tog]; LS.set('open', ui.open); renderSide(); return; }
   if (ds.pick) { if (e.detail > 1) return; ui.view = 'coll'; ui.coll = ds.pick; ui.tab = 'lib'; ui.filt = 'all'; ui.open[ds.pick] = true; LS.set('open', ui.open); $('#side').classList.remove('show'); renderAll(); return; }
@@ -1355,7 +1520,7 @@ document.addEventListener('drop', e => {
   else if (d.item && node.dataset.coll) { const it = S.items.find(x => x.key === d.item); if (it) assign(it, node.dataset.coll, e.altKey || e.ctrlKey || e.metaKey); }
 });
 $('#menuBtn').onclick = () => $('#side').classList.toggle('show');
-$('#reloadBtn').onclick = () => run(() => Z.load().then(() => toast('Mit Zotero abgeglichen')));
+$('#reloadBtn').onclick = () => run(async () => { Object.keys(libCache).forEach(k => delete libCache[k]); try { await Z.refreshGroups(); saveSettings(); } catch (e) {} await Z.load(); await loadTodos(); toast('Mit Zotero abgeglichen'); });
 
 /* ---------- Schnell speichern (ohne Browser-Erweiterung) ---------- */
 function parseIds(txt) {
@@ -1672,7 +1837,8 @@ async function boot() {
   {
     if (!isConn(settings) || (first && !boot.fromLogin && PROF.list.filter(p => isConn(p.s)).length > 1)) { S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll(); showLogin(); bootDone(); return; }
     S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll();
-    await run(async () => { await Z.load();
+    Object.keys(libCache).forEach(k => delete libCache[k]); T.lists = {}; T.err = {};
+    await run(async () => { await Z.load(); Z.refreshGroups().then(ch => { if (ch) { saveSettings(); renderAll(); } }).catch(() => {}).finally(() => loadTodos());
       if (!S.collections.some(c => ui.open[c.key])) { S.collections.filter(c => !c.parent).forEach(c => ui.open[c.key] = true); LS.set('open', ui.open); }
       if (!S.collections.length) toast('Deine Bibliothek hat noch keine Ordner – in den Einstellungen kannst du die Startstruktur anlegen.'); });
     if (pickLib) { openSettings(); toast('Wähle unter „Bibliothek“, ob dieses Profil deine eigene oder eine Gruppen-Bibliothek nutzt.'); }
@@ -1681,7 +1847,7 @@ async function boot() {
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-12-05.2';
+const APP_VERSION = '2026-12-05.3';
 let lastCheck = 0;
 function checkUpdate() {
   if (!/^https?:/.test(location.protocol) || location.hash === '#import' || Date.now() - lastCheck < 120000) return;
