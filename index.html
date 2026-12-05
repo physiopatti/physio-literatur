@@ -44,7 +44,27 @@ h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;margin:0}
 .tabs button.on{background:var(--accs);color:var(--acc)}
 .sp{flex:1}
 .mode{font-size:12.5px;color:var(--muted);white-space:nowrap}
-.prof{max-width:170px;padding:6px 8px;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}
+.prof{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.settabs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.settabs button{border-color:transparent;background:transparent;color:var(--muted);font-size:13.5px;min-height:32px;padding:4px 10px}
+.settabs button.on{background:var(--accs);color:var(--acc);font-weight:500}
+.ssec{min-height:290px}
+.ssec h4{font-size:14px;margin:14px 0 4px}
+.zstat{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--side);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;font-size:14px}
+.zstat .dot{width:10px;height:10px;border-radius:50%;background:var(--bad);flex:none}.zstat .dot.on{background:var(--ok)}
+.zstat .grow{flex:1;min-width:160px}
+details.man{margin:8px 0;font-size:13.5px}details.man summary{cursor:pointer;color:var(--acc)}
+.ov.login{background:var(--side);align-items:center;padding:4vh 16px;z-index:58}
+.login .dlg{width:min(430px,100%);text-align:center;padding:30px 26px}
+.login .dlg h3{font-size:25px;margin:12px 0 4px}
+.login .big{width:100%;min-height:46px;font-size:16px;margin-top:6px}
+.plist{display:grid;gap:8px;margin:16px 0 14px;text-align:left}
+.pcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;min-height:56px}
+.pcard .av{width:34px;height:34px;border-radius:50%;background:var(--accs);color:var(--acc);display:grid;place-items:center;font-weight:600;flex:none}
+.pcard small{display:block;color:var(--muted);font-size:12.5px}
+.pcard.cur{border-color:var(--acc)}
+.lmore{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:13.5px}
+.lmore button{background:none;border:0;color:var(--acc);min-height:0;padding:2px}
 .mode b{color:var(--ink);font-weight:500}
 #menuBtn{display:none}
 /* Raster */
@@ -203,7 +223,7 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
  .tabs{margin-left:0}
  .brand span{display:none}
  .mode{display:none}
- .prof{max-width:104px;padding:6px 4px}
+ .prof{max-width:110px;padding:6px 8px}
  #setBtn .lbl{display:none}
  .brand{display:none}
  .top{gap:6px;padding:0 8px}
@@ -227,7 +247,7 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
   <nav class="tabs"><button data-tab="lib" class="on">Bibliothek</button><button data-tab="disc">Entdecken</button></nav>
   <div class="sp"></div>
   <span class="mode" id="modeLbl"></span>
-  <select id="profSel" class="prof" aria-label="Profil wechseln" title="Profil wechseln"></select>
+  <button id="profBtn" class="prof" title="Anmelden oder Profil wechseln" aria-label="Anmelden oder Profil wechseln"></button>
   <button class="ghost" id="reloadBtn" title="Mit Zotero neu laden">↻</button>
   <button id="quickBtn" class="primary">+ Studie</button>
   <button id="setBtn" aria-label="Einstellungen">⚙ <span class="lbl">Einstellungen</span></button>
@@ -242,51 +262,59 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
 
 <div class="ov" id="setOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="setH">
   <h3 id="setH">Einstellungen</h3>
-  <div class="fld">Profil
-    <div class="aiq" style="margin-top:4px"><input id="sPName" type="text" placeholder="z. B. Privat oder Firma" aria-label="Name des Profils"><button id="sPDel" type="button" class="ghost danger">Profil löschen</button></div>
-    <small>Jedes Profil hat eigene Schlüssel und eine eigene Bibliothek. Wechseln oder neu anlegen oben in der Leiste.</small>
-  </div>
-  <label class="fld">Datenquelle
-    <select id="sMode"><option value="demo">Demo (Beispieldaten in diesem Browser)</option><option value="zotero">Meine Zotero-Bibliothek</option></select>
-  </label>
-  <div id="zBox">
-    <label class="fld">Zotero-API-Schlüssel
-      <input id="sKey" type="password" autocomplete="off" placeholder="Schlüssel einfügen">
-      <small>Am einfachsten: „Mit Zotero anmelden“ – Schlüssel und Rechte werden automatisch eingerichtet. Oder von Hand anlegen auf <a href="https://www.zotero.org/settings/keys/new" target="_blank" rel="noopener">zotero.org → Settings → Security → Create new private key</a>. Häkchen setzen bei „Allow library access“, „Allow notes access“ und „Allow write access“. Der Schlüssel wird nur in diesem Browser gespeichert.</small>
-    </label>
-    <div class="btns" style="justify-content:flex-start"><button id="sZLogin" type="button" class="primary" style="display:none">Mit Zotero anmelden</button><button id="sTest" class="primary">Verbinden &amp; prüfen</button><span id="sTestRes" style="font-size:13.5px"></span></div>
-    <label class="fld" style="margin-top:10px">Bibliothek
+  <nav class="settabs" aria-label="Bereiche der Einstellungen">
+    <button type="button" data-stab="konto" class="on">Konto</button><button type="button" data-stab="ich">Über mich</button><button type="button" data-stab="ki">KI &amp; Suche</button><button type="button" data-stab="lesen">Lesestatus</button><button type="button" data-stab="tools">Werkzeuge</button><button type="button" data-stab="backup">Sicherung</button>
+  </nav>
+  <section class="ssec" data-sec="konto">
+    <label class="fld">Name dieses Profils<input id="sPName" type="text" placeholder="z. B. Privat oder Firma"></label>
+    <div class="zstat"><span class="dot" id="sZDot"></span><span class="grow" id="sZStat"></span><button id="sZLogin" type="button" class="primary">Mit Zotero anmelden</button><button id="sLogout" type="button">Abmelden</button></div>
+    <details class="man" id="sManual"><summary>Zotero-Schlüssel von Hand eintragen</summary>
+      <label class="fld">Zotero-API-Schlüssel
+        <input id="sKey" type="password" autocomplete="off" placeholder="Schlüssel einfügen">
+        <small>Anlegen auf <a href="https://www.zotero.org/settings/keys/new" target="_blank" rel="noopener">zotero.org → Settings → Security → Create new private key</a> mit „Allow library access“, „Allow notes access“, „Allow write access“ und bei „Default Group Permissions“ „Read/Write“.</small>
+      </label>
+      <div class="btns" style="justify-content:flex-start"><button id="sTest" type="button">Verbinden &amp; prüfen</button><span id="sTestRes" style="font-size:13.5px"></span></div>
+    </details>
+    <label class="fld">Bibliothek
       <select id="sLib"></select>
-      <small>Für eine gemeinsame Firmen-Bibliothek: auf zotero.org eine Gruppe anlegen und die Kolleg:innen einladen. Jede:r nutzt den eigenen Zotero-Schlüssel, beim Anlegen „Default Group Permissions“ auf „Read/Write“ stellen. Danach hier „Verbinden &amp; prüfen“ und die Gruppe auswählen.</small>
+      <small>Gemeinsame Firmen-Bibliothek: auf zotero.org eine Gruppe anlegen und die Kolleg:innen einladen. Jede:r meldet sich mit dem eigenen Zotero-Konto an und wählt hier die Gruppe.</small>
     </label>
-  </div>
-  <label class="fld">Deine E-Mail-Adresse
-    <input id="sMail" type="email" placeholder="name@beispiel.at">
-    <small>Wird nur als Kennung an Unpaywall und PubMed geschickt (dort vorgeschrieben bzw. erwünscht).</small>
-  </label>
-  <label class="fld">Dein Name für Anfrage-Mails an Autoren
-    <input id="sName" type="text" placeholder="z. B. Max Muster, Physiotherapeut">
-  </label>
-  <label class="fld">OpenAlex-Schlüssel (optional)
-    <input id="sOa" type="password" autocomplete="off" placeholder="nur für viele Suchen pro Tag nötig">
-  </label>
-  <label class="fld">Claude-API-Schlüssel für die KI-Funktionen (optional)
-    <input id="sAi" type="password" autocomplete="off" placeholder="sk-ant-…">
-    <small>Anlegen auf <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>, abgerechnet pro Nutzung. Abstracts, Notizen und PDFs, die du zusammenfassen lässt, gehen an Anthropic – keine Patientendaten verwenden.</small>
-  </label>
-  <label class="fld">KI-Modell
-    <select id="sAiM"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 – gründlich</option><option value="claude-haiku-5-5">Claude Haiku 5.5 – schnell und günstig</option><option value="claude-opus-5-5">Claude Opus 5.5 – am stärksten, teurer</option></select>
-  </label>
-  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.7fr);gap:10px">
-    <label class="fld">Tag „gelesen“<input id="sTr" type="text"></label>
-    <label class="fld">Tag „angefragt“<input id="sTq" type="text"></label>
-    <label class="fld">Erinnern nach (Tagen)<input id="sDays" type="number" min="1" max="120"></label>
-  </div>
+    <div class="btns" style="justify-content:flex-start;margin-top:14px"><button id="sTree" type="button" class="ghost">Startstruktur in Zotero anlegen</button><button id="sPDel" type="button" class="ghost danger">Profil löschen</button></div>
+  </section>
+  <section class="ssec" data-sec="ich" hidden>
+    <label class="fld">Deine E-Mail-Adresse
+      <input id="sMail" type="email" placeholder="name@beispiel.at">
+      <small>Wird nur als Kennung an Unpaywall und PubMed geschickt (dort vorgeschrieben bzw. erwünscht).</small>
+    </label>
+    <label class="fld">Dein Name für Anfrage-Mails an Autoren
+      <input id="sName" type="text" placeholder="z. B. Max Muster, Physiotherapeut">
+    </label>
+  </section>
+  <section class="ssec" data-sec="ki" hidden>
+    <label class="fld">Claude-API-Schlüssel für die KI-Funktionen
+      <input id="sAi" type="password" autocomplete="off" placeholder="sk-ant-…">
+      <small>Anlegen auf <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>, abgerechnet pro Nutzung. Abstracts, Notizen und PDFs, die du zusammenfassen lässt, gehen an Anthropic – keine Patientendaten verwenden.</small>
+    </label>
+    <label class="fld">KI-Modell
+      <select id="sAiM"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 – gründlich</option><option value="claude-haiku-5-5">Claude Haiku 5.5 – schnell und günstig</option><option value="claude-opus-5-5">Claude Opus 5.5 – am stärksten, teurer</option></select>
+    </label>
+    <label class="fld">OpenAlex-Schlüssel (optional)
+      <input id="sOa" type="password" autocomplete="off" placeholder="nur für viele Suchen pro Tag nötig">
+    </label>
+  </section>
+  <section class="ssec" data-sec="lesen" hidden>
+    <label class="fld">Tag für „gelesen“<input id="sTr" type="text"></label>
+    <label class="fld">Tag für „angefragt“<input id="sTq" type="text"><small>Wird gesetzt, wenn du bei Autor:innen ein PDF anfragst.</small></label>
+    <label class="fld">An offene Anfragen erinnern nach (Tagen)<input id="sDays" type="number" min="1" max="120"></label>
+  </section>
+  <section class="ssec" data-sec="tools" hidden>
   <div class="fld">Lesezeichen-Knopf „→ EBP Practitioner“
     <small>Speichert Paper und PDF direkt von der Verlagsseite. Neues Lesezeichen anlegen, Name „→ EBP Practitioner“, und als Adresse diesen Code einfügen. Auf der Artikelseite oder beim offenen PDF auf das Lesezeichen klicken.</small>
     <div class="btns" style="margin-top:6px"><button id="sBm" type="button">Knopf-Code kopieren</button></div>
     <textarea id="sBmCode" rows="2" readonly style="display:none;margin-top:8px;font-size:12px" aria-label="Lesezeichen-Code"></textarea>
   </div>
+  </section>
+  <section class="ssec" data-sec="backup" hidden>
   <div class="fld">Anmelde-Link (dein Profil)
     <small>Speichert alle Schlüssel verschlüsselt in einem persönlichen Link. Der Link enthält alle Profile dieses Browsers. Den Link als Lesezeichen ablegen (am Handy als Favorit). Fehlen die Schlüssel einmal, z. B. nach dem Feuer-Knopf, öffnest du das Lesezeichen und gibst nur dein Passwort ein. Ohne Passwort ist der Link wertlos.</small>
     <div class="aiq" style="margin-top:6px"><input type="password" id="sPw" placeholder="Passwort wählen (mind. 8 Zeichen)" autocomplete="new-password" aria-label="Passwort für den Anmelde-Link"><button id="sPLink" type="button">Anmelde-Link erstellen</button></div>
@@ -298,11 +326,18 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
     <textarea id="sCode" rows="3" style="display:none;margin-top:8px;font-size:13px" aria-label="Einstellungs-Code"></textarea>
     <div class="btns" id="sImpRow" style="display:none;margin-top:6px"><button id="sImpGo" class="primary" type="button">Einstellungen übernehmen</button><span id="sImpRes" style="font-size:13.5px"></span></div>
   </div>
+  </section>
   <p class="meta" id="sVer" style="margin:4px 0 10px;font-size:12.5px"></p>
-  <div class="btns" style="justify-content:space-between">
-    <span class="btns"><button id="sTree" class="ghost">Startstruktur in Zotero anlegen</button><button id="sReset" class="ghost danger">Demo zurücksetzen</button></span>
-    <span class="btns"><button id="sCancel">Abbrechen</button><button id="sSave" class="primary">Speichern</button></span>
-  </div>
+  <div class="btns"><button id="sCancel" type="button">Abbrechen</button><button id="sSave" type="button" class="primary">Speichern</button></div>
+</div></div>
+<div class="ov login" id="loginOv"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="loginH">
+  <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="42" width="50" height="13" rx="3.5" fill="var(--acc)"/><rect x="15" y="26.5" width="34" height="13" rx="3.5" fill="var(--acc)" opacity=".55"/><rect x="23" y="11" width="18" height="13" rx="3.5" fill="var(--ok)"/></svg>
+  <h3 id="loginH">EBP Practitioner</h3>
+  <p id="loginSub"></p>
+  <div class="plist" id="loginList"></div>
+  <button id="loginZ" type="button" class="primary big">Mit Zotero anmelden</button>
+  <div class="lmore"><button id="loginManual" type="button">Schlüssel von Hand eintragen</button><button id="loginClose" type="button">Schließen</button></div>
+  <p style="margin-top:16px;font-size:12.5px">Alles weg, z. B. nach dem Feuer-Knopf? Öffne dein Lesezeichen mit dem Anmelde-Link und gib dein Passwort ein.</p>
 </div></div>
 <div class="ov" id="addOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="addH">
   <h3 id="addH">Studie schnell speichern</h3>
@@ -337,12 +372,14 @@ const today = () => new Date().toISOString().slice(0, 10);
 const daysSince = d => Math.max(0, Math.floor((Date.now() - new Date(d + 'T00:00:00').getTime()) / 864e5));
 const isoDaysAgo = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 
-const DEF = {mode: 'demo', apiKey: '', userID: '', username: '', lib: 'user', libName: '', groups: [], email: '', myName: '', oaKey: '', aiKey: '', aiModel: 'claude-sonnet-5-5', tagRead: '✅ gelesen', tagReq: '📨 angefragt', remindDays: 14};
+const DEF = {mode: 'zotero', apiKey: '', userID: '', username: '', lib: 'user', libName: '', groups: [], email: '', myName: '', oaKey: '', aiKey: '', aiModel: 'claude-sonnet-5-5', tagRead: '✅ gelesen', tagReq: '📨 angefragt', remindDays: 14};
 const settings = Object.assign({}, DEF, LS.get('settings', {}));
 /* Profile: mehrere Personen/Bibliotheken in einem Browser, je eigene Schlüssel */
 const PROF = LS.get('profiles', null) || {active: 'p1', list: [{id: 'p1', name: settings.mode === 'zotero' ? 'Mein Profil' : 'Demo', s: Object.assign({}, settings)}]};
 const curProf = () => PROF.list.find(p => p.id === PROF.active) || PROF.list[0];
-PROF.active = curProf().id; Object.assign(settings, DEF, curProf().s);
+PROF.active = curProf().id; PROF.list.forEach(p => { p.s.mode = 'zotero'; if (p.name === 'Demo') p.name = 'Mein Profil'; }); Object.assign(settings, DEF, curProf().s); settings.mode = 'zotero';
+try { localStorage.removeItem('physiolib.demo'); } catch (e) {}
+const isConn = o => !!(o && o.apiKey && o.userID);
 const saveSettings = () => { LS.set('settings', settings); curProf().s = Object.assign({}, settings); LS.set('profiles', PROF); };
 saveSettings();
 
@@ -450,53 +487,6 @@ const START_TREE = [
     ['Ellenbogen'], ['Hand & Handgelenk'], ['Hüfte'], ['Knie'], ['Fuß & Sprunggelenk']]],
   ['Trainingstherapie', [['Krafttraining'], ['Ausdauertraining'], ['Beweglichkeit & Dehnung'], ['Motorische Kontrolle'], ['Trainingssteuerung & Dosierung']]]
 ];
-
-/* ---------- Demo-Speicher ---------- */
-const Demo = {
-  load() { const d = LS.get('demo', null); if (d && d.collections) { S.collections = d.collections; S.items = d.items; S.atts = d.atts; S.notes = d.notes; } else this.reset(); },
-  persist() { LS.set('demo', {collections: S.collections, items: S.items, atts: S.atts, notes: S.notes}); },
-  reset() {
-    S.collections = []; S.items = []; S.atts = []; S.notes = [];
-    const byName = {};
-    const walk = (nodes, parent) => nodes.forEach(([name, kids]) => { const c = {key: newKey(), name, parent, version: 1}; S.collections.push(c); byName[name] = c.key; if (kids) walk(kids, c.key); });
-    walk(START_TREE, null);
-    const P = (first, last) => ({creatorType: 'author', firstName: first, lastName: last});
-    const add = (title, creators, year, cols, {pdf = true, read = false, req = 0, note = '', abs = '', added = 1} = {}) => {
-      const it = {key: newKey(), version: 1, itemType: 'journalArticle', title, creators, date: String(year), year: String(year), journal: 'Demo-Journal für Physiotherapie', doi: '', url: '', abstract: abs,
-        tags: [], collections: cols.map(n => byName[n]), extra: '', dateAdded: new Date(Date.now() - added * 864e5).toISOString()};
-      if (read) it.tags.push(settings.tagRead);
-      if (req) { it.tags.push(settings.tagReq); it.extra = 'Angefragt: ' + isoDaysAgo(req); }
-      S.items.push(it);
-      if (pdf) S.atts.push({key: newKey(), parent: it.key, title: 'Volltext PDF', contentType: 'application/pdf', linkMode: 'imported_file'});
-      if (note) S.notes.push({key: newKey(), parent: it.key, html: note, version: 1});
-    };
-    add('Endgradige versus mittelgradige Gelenkmobilisation bei Frozen Shoulder: eine randomisierte Studie', [P('Anna', 'Huber'), P('Markus', 'Steiner'), P('Lena', 'Gruber')], 2024, ['Passive Behandlungsstrategien'],
-      {added: 2, abs: 'Beispiel-Abstract: Zwei Mobilisationsformen wurden über zwölf Wochen verglichen. Primärer Endpunkt war die Außenrotation, sekundär Schmerz und Funktion.'});
-    add('Heimübungsprogramm und Schmerzedukation in der Frühphase der adhäsiven Kapsulitis', [P('Jonas', 'Berger'), P('Sophie', 'Wimmer')], 2023, ['Aktive Behandlungsstrategien'],
-      {read: true, added: 20, note: '<h3>Bedeutung für meine Praxis</h3><p>Frühphase: Belastung nach Schmerz dosieren, Edukation zum natürlichen Verlauf ist zentral.</p>'});
-    add('Prognostische Faktoren für den Verlauf der Frozen Shoulder: eine Kohortenstudie', [P('Clara', 'Moser')], 2022, ['Diagnostik & Prognose'], {pdf: false, req: 18, added: 25});
-    add('Hydrodilatation kombiniert mit Physiotherapie: Ergebnisse nach zwölf Monaten', [P('David', 'Hofer'), P('Eva', 'Leitner'), P('Paul', 'Bauer')], 2025, ['Passive Behandlungsstrategien'], {pdf: false, added: 4});
-    add('Progressives Krafttraining bei Tendinopathie der Rotatorenmanschette', [P('Miriam', 'Fuchs'), P('Tobias', 'Eder')], 2024, ['Rotatorenmanschette', 'Krafttraining'], {added: 6});
-    add('Dosierung von Krafttraining in der Rehabilitation: ein narrativer Überblick', [P('Felix', 'Schwarz')], 2021, ['Trainingssteuerung & Dosierung'], {read: true, added: 40});
-    add('Motorisches Kontrolltraining bei chronischen Kreuzschmerzen', [P('Hannah', 'Lang'), P('Simon', 'Koller')], 2023, ['LWS & Becken', 'Motorische Kontrolle'], {pdf: false, req: 3, added: 8});
-    add('Belastungssteuerung nach vorderer Kreuzbandplastik: Kriterien für die Rückkehr zum Sport', [P('Laura', 'Pichler'), P('Martin', 'Wolf')], 2025, ['Knie', 'Trainingssteuerung & Dosierung'], {added: 1});
-    ui.open = {}; ['Körperregionen', 'Schulter', 'Frozen Shoulder', 'Trainingstherapie'].forEach(n => ui.open[byName[n]] = true); LS.set('open', ui.open);
-    this.persist();
-  },
-  async createCollection(name, parent) { const c = {key: newKey(), name, parent: parent || null, version: 1}; S.collections.push(c); this.persist(); return c; },
-  async renameCollection(c, name) { c.name = name; this.persist(); },
-  async moveCollection(c, parent) { c.parent = parent || null; this.persist(); },
-  async deleteCollection(c) { const ids = descSet(c.key); S.collections = S.collections.filter(x => !ids.has(x.key)); S.items.forEach(i => i.collections = i.collections.filter(k => !ids.has(k))); this.persist(); },
-  async updateItem(it, fn) { Object.assign(it, fn(it)); this.persist(); },
-  async createItem(d) { const it = Object.assign({key: newKey(), version: 1, itemType: 'journalArticle', tags: [], collections: [], extra: '', dateAdded: new Date().toISOString()}, d); S.items.push(it); this.persist(); return it; },
-  async createNote(parent, html) { const n = {key: newKey(), parent, html, version: 1}; S.notes.push(n); this.persist(); return n; },
-  async updateNote(n, html) { n.html = html; this.persist(); },
-  async deleteNote(n) { S.notes = S.notes.filter(x => x !== n); this.persist(); },
-  async uploadPdf(it, file) { const a = {key: newKey(), parent: it.key, title: file.name, contentType: 'application/pdf', linkMode: 'imported_file'}; S.atts.push(a); ui.pdf[a.key] = URL.createObjectURL(file); this.persist(); return a; },
-  async pdfUrl(a) { return ui.pdf[a.key] || null; },
-  async trashItem(it) { S.items = S.items.filter(x => x !== it); S.atts = S.atts.filter(a => a.parent !== it.key); S.notes = S.notes.filter(n => n.parent !== it.key); this.persist(); },
-  async trashAtt(a) { S.atts = S.atts.filter(x => x !== a); this.persist(); }
-};
 
 /* ---------- Zotero-Speicher (Web API v3) ---------- */
 const API = 'https://api.zotero.org';
@@ -617,7 +607,7 @@ const Z = {
     throw new Error(why || 'Das PDF konnte nicht geladen werden.');
   }
 };
-const store = () => settings.mode === 'zotero' ? Z : Demo;
+const store = () => Z;
 
 /* MD5 für den Zotero-Datei-Upload */
 function md5(buf) {
@@ -983,7 +973,6 @@ function renderList() {
     ${ui.view === 'req' ? '' : `<select id="sort" aria-label="Sortierung">${[['added', 'Zuletzt hinzugefügt'], ['year', 'Jahr'], ['title', 'Titel']].map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</div>
     ${ui.view === 'coll' ? `<div class="tools"><button class="sm" data-recs>Neues für diesen Ordner</button><button class="sm" data-map>Zitations-Karte</button><button class="sm" data-aiov>KI-Übersicht</button></div>` : ''}</div>
     ${ui.view === 'missing' && settings.mode === 'zotero' ? '<p class="demo" style="color:var(--acc);background:var(--accs)">Tipp: In der Zotero-App alle Einträge markieren (Strg+A), Rechtsklick → „Volltext finden“. Die App lädt alle frei verfügbaren PDFs auf einmal – ohne Browser-Sperre. Danach hier auf ↻ klicken.</p>' : ''}
-    ${settings.mode === 'demo' ? '<p class="demo">Demo-Modus: Alle Einträge sind erfundene Beispiele. Verbinde in den Einstellungen deine Zotero-Bibliothek.</p>' : ''}
     <div class="rows">${arr.map(rowHTML).join('') || `<p class="empty">${!S.items.length ? 'Noch keine Papers – speichere welche mit der Zotero-Browser-Erweiterung oder über „Entdecken“.' : ui.view === 'unread' ? 'Alles gelesen – stark.' : 'Hier ist noch nichts.'}</p>`}</div>`;
 }
 function collOptions(sel, exclude = []) {
@@ -1138,7 +1127,7 @@ function resHTML(r, ix) {
 function renderAll() {
   $('#app').classList.toggle('wide', ui.tab === 'disc');
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
-  $('#modeLbl').innerHTML = settings.mode === 'zotero' ? 'Verbunden mit <b>Zotero' + (/^group:/.test(settings.lib || '') ? ' · ' + esc(settings.libName || 'Gruppe') : settings.username ? ' · ' + esc(settings.username) : '') + '</b>' : '<b>Demo-Modus</b>';
+  $('#modeLbl').innerHTML = isConn(settings) ? 'Zotero · <b>' + esc(/^group:/.test(settings.lib || '') ? (settings.libName || 'Gruppe') : 'Meine Bibliothek') + '</b>' : '<b>Nicht angemeldet</b>';
   renderProfSel();
   $('#reloadBtn').style.display = settings.mode === 'zotero' ? '' : 'none';
   const qFocus = document.activeElement && document.activeElement.id === 'q', pos = qFocus ? document.activeElement.selectionStart : 0;
@@ -1454,40 +1443,48 @@ function fillLib() {
   if (settings.lib && !opts.some(o => o[0] === settings.lib)) opts.push([settings.lib, 'Gruppe: ' + (settings.libName || settings.lib.slice(6))]);
   $('#sLib').innerHTML = opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); $('#sLib').value = settings.lib || 'user';
 }
-function openSettings() {
-  $('#sPName').value = curProf().name; $('#sPDel').style.display = PROF.list.length > 1 ? '' : 'none'; fillLib();
-  $('#sZLogin').style.display = ZOTERO_LOGIN ? '' : 'none';
-  $('#sMode').value = settings.mode; $('#sKey').value = settings.apiKey; $('#sMail').value = settings.email; $('#sName').value = settings.myName; $('#sOa').value = settings.oaKey; $('#sAi').value = settings.aiKey; $('#sAiM').value = settings.aiModel;
-  $('#sTr').value = settings.tagRead; $('#sTq').value = settings.tagReq; $('#sDays').value = settings.remindDays;
-  $('#sTestRes').textContent = settings.userID && settings.mode === 'zotero' ? 'Verbunden als ' + (settings.username || settings.userID) : '';
-  $('#zBox').style.display = settings.mode === 'zotero' ? '' : 'none'; $('#sTree').style.display = settings.mode === 'zotero' ? '' : 'none'; $('#sReset').style.display = settings.mode === 'demo' ? '' : 'none';
-  $('#sVer').textContent = 'Version ' + APP_VERSION + ' · aktualisiert sich automatisch';
-  $('#setOv').classList.add('show'); $('#sMode').focus();
+function setTab(t) { document.querySelectorAll('[data-stab]').forEach(b => b.classList.toggle('on', b.dataset.stab === t)); document.querySelectorAll('[data-sec]').forEach(x => x.hidden = x.dataset.sec !== t); }
+document.querySelectorAll('[data-stab]').forEach(b => b.onclick = () => setTab(b.dataset.stab));
+function zStatus() {
+  const c = isConn(settings); $('#sZDot').classList.toggle('on', c);
+  $('#sZStat').innerHTML = c ? 'Angemeldet als <b>' + esc(settings.username || settings.userID) + '</b>' : 'Nicht mit Zotero angemeldet';
+  $('#sZLogin').style.display = !c && ZOTERO_LOGIN ? '' : 'none'; $('#sLogout').style.display = c ? '' : 'none';
 }
-$('#setBtn').onclick = openSettings;
-$('#sMode').onchange = e => { const z = e.target.value === 'zotero'; $('#zBox').style.display = z ? '' : 'none'; $('#sTree').style.display = z ? '' : 'none'; $('#sReset').style.display = z ? 'none' : ''; };
+function openSettings(tab) {
+  $('#sPName').value = curProf().name; $('#sPDel').style.display = PROF.list.length > 1 ? '' : 'none'; fillLib(); zStatus();
+  setTab(typeof tab === 'string' ? tab : 'konto'); $('#sManual').open = !ZOTERO_LOGIN || (tab === 'manual'); if (tab === 'manual') setTab('konto');
+  $('#sKey').value = settings.apiKey; $('#sMail').value = settings.email; $('#sName').value = settings.myName; $('#sOa').value = settings.oaKey; $('#sAi').value = settings.aiKey; $('#sAiM').value = settings.aiModel;
+  $('#sTr').value = settings.tagRead; $('#sTq').value = settings.tagReq; $('#sDays').value = settings.remindDays;
+  $('#sTestRes').textContent = '';
+  $('#sVer').textContent = 'Version ' + APP_VERSION + ' · aktualisiert sich automatisch';
+  $('#setOv').classList.add('show');
+}
+$('#setBtn').onclick = () => openSettings();
 $('#sCancel').onclick = () => $('#setOv').classList.remove('show');
 $('#setOv').addEventListener('keydown', e => { if (e.key === 'Escape') $('#setOv').classList.remove('show'); });
 $('#sTest').onclick = async () => {
   const res = $('#sTestRes'); settings.apiKey = $('#sKey').value.trim(); if (!settings.apiKey) { res.innerHTML = '<span class="bad-t">Bitte Schlüssel eintragen.</span>'; return; }
   res.textContent = 'Prüfe …';
   try { const a = await Z.connect(); const miss = [!a.library && 'Bibliothek', !a.write && 'Schreiben', !a.notes && 'Notizen', !a.files && 'Dateien'].filter(Boolean);
-    const keep = $('#sLib').value; fillLib(); if ([...$('#sLib').options].some(o => o.value === keep)) $('#sLib').value = keep;
+    zStatus(); const keep = $('#sLib').value; fillLib(); if ([...$('#sLib').options].some(o => o.value === keep)) $('#sLib').value = keep;
     res.innerHTML = '<span class="ok-t">Verbunden als ' + esc(settings.username || settings.userID) + (settings.groups.length ? ' · ' + settings.groups.length + ' Gruppe(n) gefunden' : '') + '</span>' + (miss.length ? ' <span class="bad-t">– es fehlen Rechte: ' + esc(miss.join(', ')) + '</span>' : '') + (!a.groups ? ' <span class="meta">(Schlüssel ohne Gruppenzugriff)</span>' : ''); }
   catch (e) { res.innerHTML = '<span class="bad-t">' + esc(e.message) + '</span>'; }
 };
 function readForm() {
   const lib = $('#sLib').value || 'user', g = (settings.groups || []).find(x => 'group:' + x.id === lib);
   curProf().name = $('#sPName').value.trim() || curProf().name;
-  Object.assign(settings, {lib, libName: g ? g.name : (lib === settings.lib ? settings.libName : ''), mode: $('#sMode').value, apiKey: $('#sKey').value.trim(), email: $('#sMail').value.trim(), myName: $('#sName').value.trim(), oaKey: $('#sOa').value.trim(), aiKey: $('#sAi').value.trim(), aiModel: $('#sAiM').value,
+  Object.assign(settings, {lib, libName: g ? g.name : (lib === settings.lib ? settings.libName : ''), mode: 'zotero', apiKey: $('#sKey').value.trim(), email: $('#sMail').value.trim(), myName: $('#sName').value.trim(), oaKey: $('#sOa').value.trim(), aiKey: $('#sAi').value.trim(), aiModel: $('#sAiM').value,
     tagRead: $('#sTr').value.trim() || '✅ gelesen', tagReq: $('#sTq').value.trim() || '📨 angefragt', remindDays: Math.max(1, +$('#sDays').value || 14)});
 }
 $('#sSave').onclick = async () => {
-  const oldMode = settings.mode, oldR = settings.tagRead, oldQ = settings.tagReq;
-  readForm();
-  if (settings.mode === 'demo' && (oldR !== settings.tagRead || oldQ !== settings.tagReq)) { S.items.forEach(i => i.tags = i.tags.map(t => t === oldR ? settings.tagRead : t === oldQ ? settings.tagReq : t)); Demo.persist(); }
-  saveSettings(); $('#setOv').classList.remove('show');
-  if (settings.mode !== oldMode || settings.mode === 'zotero') { ui.sel = null; await boot(); } else renderAll();
+  readForm(); if (!settings.apiKey) { settings.userID = ''; settings.username = ''; }
+  else if (!settings.userID) { try { await Z.connect(); } catch (e) { toast(e.message, true); return; } }
+  saveSettings(); $('#setOv').classList.remove('show'); ui.sel = null; await boot();
+};
+$('#sLogout').onclick = async () => {
+  if (!await dialog({title: 'Abmelden?', text: 'Der Zotero-Schlüssel wird aus diesem Profil in diesem Browser entfernt. Deine Bibliothek in Zotero bleibt unverändert.', ok: 'Abmelden'})) return;
+  Object.assign(settings, {apiKey: '', userID: '', username: '', groups: [], lib: 'user', libName: ''}); saveSettings();
+  $('#setOv').classList.remove('show'); ui.sel = null; await boot();
 };
 const SET_KEYS = ['mode', 'apiKey', 'userID', 'username', 'lib', 'libName', 'groups', 'email', 'myName', 'oaKey', 'aiKey', 'aiModel', 'tagRead', 'tagReq', 'remindDays'];
 $('#sExp').onclick = async () => {
@@ -1520,8 +1517,7 @@ $('#sPDel').onclick = async () => {
   const gone = PROF.active; PROF.list = PROF.list.filter(p => p.id !== gone); PROF.active = PROF.list[0].id;
   $('#setOv').classList.remove('show'); await switchProfile(PROF.active, true); toast('Profil gelöscht');
 };
-$('#sZLogin').onclick = () => { readForm(); settings.mode = 'zotero'; saveSettings(); location.href = ZOTERO_LOGIN + '/start?return=' + encodeURIComponent(APP_URL); };
-$('#sReset').onclick = async () => { if (await dialog({title: 'Demo zurücksetzen?', text: 'Alle Änderungen an den Beispieldaten gehen verloren.', ok: 'Zurücksetzen', danger: true})) { Demo.reset(); ui.sel = null; $('#setOv').classList.remove('show'); renderAll(); toast('Demo zurückgesetzt'); } };
+$('#sZLogin').onclick = () => { readForm(); saveSettings(); goZoteroLogin(); };
 $('#sTree').onclick = async () => {
   if (!settings.apiKey || !settings.userID) { toast('Bitte zuerst verbinden und speichern.', true); return; }
   if (!await dialog({title: 'Startstruktur anlegen?', text: 'Legt in deiner Zotero-Bibliothek die Ordner „Körperregionen“ und „Trainingstherapie“ mit allen Unterordnern an. Bestehende Ordner bleiben unverändert.', ok: 'Anlegen'})) return;
@@ -1603,27 +1599,45 @@ async function openProfile(code, pw) {
 }
 /* ---------- Profile wechseln / anlegen ---------- */
 function renderProfSel() {
-  const sel = $('#profSel'); if (!sel) return;
-  sel.innerHTML = PROF.list.map(p => `<option value="${esc(p.id)}">👤 ${esc(p.name)}</option>`).join('') + '<option value="__new">＋ Neues Profil …</option>';
-  sel.value = PROF.active;
+  const b = $('#profBtn'); if (!b) return;
+  b.textContent = isConn(settings) ? '👤 ' + curProf().name : 'Anmelden'; b.classList.toggle('primary', !isConn(settings));
 }
 async function switchProfile(id, force) {
   if (id === PROF.active && !force) return;
   flushNote(); if (id !== PROF.active) { curProf().s = Object.assign({}, settings); PROF.active = id; }
-  Object.keys(settings).forEach(k => delete settings[k]); Object.assign(settings, DEF, curProf().s); saveSettings();
+  Object.keys(settings).forEach(k => delete settings[k]); Object.assign(settings, DEF, curProf().s); settings.mode = 'zotero'; saveSettings();
   Object.assign(ui, {sel: null, view: 'unread', coll: null, filt: 'all', q: '', chats: {}, b64: {}, txt: {}, pdf: {}, noteKey: null, newNote: false, oaFind: null}); ui.disc.target = null;
   await boot();
 }
-$('#profSel').onchange = async e => {
-  const v = e.target.value;
-  if (v !== '__new') { await switchProfile(v); toast('Profil „' + curProf().name + '“'); return; }
-  e.target.value = PROF.active;
-  const name = await dialog({title: 'Neues Profil', text: 'Zum Beispiel „Firma“ für die gemeinsame Zotero-Gruppe oder der Name einer Kollegin. E-Mail, Name und Claude-Schlüssel werden übernommen und lassen sich danach ändern.', input: '', ok: 'Anlegen'});
-  if (!name || !name.trim()) return;
-  const id = 'p' + Date.now().toString(36);
-  PROF.list.push({id, name: name.trim(), s: Object.assign({}, DEF, {mode: 'zotero', email: settings.email, myName: settings.myName, oaKey: settings.oaKey, aiKey: settings.aiKey, aiModel: settings.aiModel})});
-  await switchProfile(id);
+function libLabel(o) { return /^group:/.test(o.lib || '') ? 'Gruppe: ' + (o.libName || '') : 'Meine Bibliothek'; }
+function showLogin() {
+  const conn = PROF.list.filter(p => isConn(p.s));
+  $('#loginSub').textContent = conn.length ? 'Wähle ein Profil oder melde dich mit einem weiteren Zotero-Konto an.' : 'Melde dich mit deinem Zotero-Konto an. Deine Bibliothek, Ordner und PDFs bleiben bei Zotero.';
+  $('#loginList').innerHTML = conn.map(p => `<button type="button" class="pcard${p.id === PROF.active ? ' cur' : ''}" data-prof="${esc(p.id)}"><span class="av">${esc((p.name || '?').slice(0, 1).toUpperCase())}</span><span><b>${esc(p.name)}</b><small>${esc((p.s.username || '') + ' · ' + libLabel(p.s))}</small></span></button>`).join('');
+  $('#loginZ').textContent = conn.length ? '＋ Mit weiterem Zotero-Konto anmelden' : 'Mit Zotero anmelden';
+  $('#loginZ').className = conn.length ? 'big' : 'primary big';
+  $('#loginClose').style.display = isConn(settings) ? '' : 'none';
+  $('#loginOv').classList.add('show');
+}
+const hideLogin = () => $('#loginOv').classList.remove('show');
+$('#loginList').onclick = async e => { const b = e.target.closest('[data-prof]'); if (!b) return; hideLogin(); await switchProfile(b.dataset.prof, true); };
+function goZoteroLogin() { if (!ZOTERO_LOGIN) { hideLogin(); openSettings('manual'); return; } location.href = ZOTERO_LOGIN + '/start'; }
+$('#loginZ').onclick = () => {
+  if (isConn(settings)) {
+    curProf().s = Object.assign({}, settings);
+    const id = 'p' + Date.now().toString(36);
+    PROF.list.push({id, name: 'Neues Profil', s: Object.assign({}, DEF, {email: settings.email, myName: settings.myName, oaKey: settings.oaKey, aiKey: settings.aiKey, aiModel: settings.aiModel})});
+    PROF.active = id; Object.keys(settings).forEach(k => delete settings[k]); Object.assign(settings, DEF, curProf().s); saveSettings();
+  }
+  goZoteroLogin();
 };
+$('#loginManual').onclick = () => {
+  if (isConn(settings)) { curProf().s = Object.assign({}, settings); const id = 'p' + Date.now().toString(36); PROF.list.push({id, name: 'Neues Profil', s: Object.assign({}, DEF, {email: settings.email, myName: settings.myName, aiKey: settings.aiKey, aiModel: settings.aiModel})}); PROF.active = id; Object.keys(settings).forEach(k => delete settings[k]); Object.assign(settings, DEF, curProf().s); saveSettings(); }
+  hideLogin(); openSettings('manual'); $('#sKey').focus();
+};
+$('#loginClose').onclick = () => { hideLogin(); if (!S.collections.length && !S.items.length) switchProfile(PROF.active, true); };
+$('#loginOv').addEventListener('keydown', e => { if (e.key === 'Escape' && isConn(settings)) $('#loginClose').click(); });
+$('#profBtn').onclick = showLogin;
 /* Rückkehr von „Mit Zotero anmelden“ (Cloudflare-Worker liefert Schlüssel im #zk=…) */
 const ZOTERO_LOGIN = 'https://ebp-login.patti-physio.workers.dev';
 async function takeZoteroLogin() {
@@ -1631,7 +1645,8 @@ async function takeZoteroLogin() {
   history.replaceState(null, '', APP_URL);
   try { const o = JSON.parse(new TextDecoder().decode(unb64u(m[1]))); if (!o.key) throw 0;
     Object.assign(settings, {mode: 'zotero', apiKey: o.key, userID: String(o.userID || ''), username: o.username || ''});
-    await Z.connect(); saveSettings(); toast('Mit Zotero angemeldet' + (settings.username ? ' als ' + settings.username : ''));
+    await Z.connect(); if (/^(Neues Profil|Mein Profil)$/.test(curProf().name) && settings.username && !PROF.list.some(p => p !== curProf() && p.name === settings.username)) curProf().name = settings.username;
+    saveSettings(); boot.fromLogin = true; toast('Mit Zotero angemeldet' + (settings.username ? ' als ' + settings.username : ''));
     return settings.groups.length > 0;
   } catch (e) { toast('Die Zotero-Anmeldung hat nicht geklappt. Bitte nochmal versuchen.', true); return false; }
 }
@@ -1651,21 +1666,22 @@ async function unlockFromLink() {
   }
 }
 async function boot() {
-  let pickLib = false;
-  if (!boot.unlocked) { boot.unlocked = true; pickLib = await takeZoteroLogin(); await unlockFromLink(); }
-  if (settings.mode === 'zotero') {
-    if (!settings.apiKey || !settings.userID) { S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll(); openSettings(); bootDone(); return; }
+  let pickLib = false, first = false;
+  if (!boot.unlocked) { boot.unlocked = true; first = true; pickLib = await takeZoteroLogin(); await unlockFromLink(); }
+  hideLogin();
+  {
+    if (!isConn(settings) || (first && !boot.fromLogin && PROF.list.filter(p => isConn(p.s)).length > 1)) { S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll(); showLogin(); bootDone(); return; }
     S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll();
     await run(async () => { await Z.load();
       if (!S.collections.some(c => ui.open[c.key])) { S.collections.filter(c => !c.parent).forEach(c => ui.open[c.key] = true); LS.set('open', ui.open); }
       if (!S.collections.length) toast('Deine Bibliothek hat noch keine Ordner – in den Einstellungen kannst du die Startstruktur anlegen.'); });
     if (pickLib) { openSettings(); toast('Wähle unter „Bibliothek“, ob dieses Profil deine eigene oder eine Gruppen-Bibliothek nutzt.'); }
-  } else { Demo.load(); renderAll(); }
+  }
   bootDone();
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-12-05.1';
+const APP_VERSION = '2026-12-05.2';
 let lastCheck = 0;
 function checkUpdate() {
   if (!/^https?:/.test(location.protocol) || location.hash === '#import' || Date.now() - lastCheck < 120000) return;
