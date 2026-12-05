@@ -252,7 +252,7 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
   <div id="zBox">
     <label class="fld">Zotero-API-Schlüssel
       <input id="sKey" type="password" autocomplete="off" placeholder="Schlüssel einfügen">
-      <small>Anlegen auf <a href="https://www.zotero.org/settings/keys/new" target="_blank" rel="noopener">zotero.org → Settings → Security → Create new private key</a>. Häkchen setzen bei „Allow library access“, „Allow notes access“ und „Allow write access“. Der Schlüssel wird nur in diesem Browser gespeichert.</small>
+      <small>Am einfachsten: „Mit Zotero anmelden“ – Schlüssel und Rechte werden automatisch eingerichtet. Oder von Hand anlegen auf <a href="https://www.zotero.org/settings/keys/new" target="_blank" rel="noopener">zotero.org → Settings → Security → Create new private key</a>. Häkchen setzen bei „Allow library access“, „Allow notes access“ und „Allow write access“. Der Schlüssel wird nur in diesem Browser gespeichert.</small>
     </label>
     <div class="btns" style="justify-content:flex-start"><button id="sZLogin" type="button" class="primary" style="display:none">Mit Zotero anmelden</button><button id="sTest" class="primary">Verbinden &amp; prüfen</button><span id="sTestRes" style="font-size:13.5px"></span></div>
     <label class="fld" style="margin-top:10px">Bibliothek
@@ -1625,7 +1625,7 @@ $('#profSel').onchange = async e => {
   await switchProfile(id);
 };
 /* Rückkehr von „Mit Zotero anmelden“ (Cloudflare-Worker liefert Schlüssel im #zk=…) */
-const ZOTERO_LOGIN = '';
+const ZOTERO_LOGIN = 'https://ebp-login.patti-physio.workers.dev';
 async function takeZoteroLogin() {
   const m = location.hash.match(/^#zk=([\w-]+)$/); if (!m) return false;
   history.replaceState(null, '', APP_URL);
@@ -1665,7 +1665,7 @@ async function boot() {
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-12-04.3';
+const APP_VERSION = '2026-12-05.1';
 let lastCheck = 0;
 function checkUpdate() {
   if (!/^https?:/.test(location.protocol) || location.hash === '#import' || Date.now() - lastCheck < 120000) return;
