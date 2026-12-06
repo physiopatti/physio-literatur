@@ -1976,8 +1976,9 @@ async function boot() {
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-12-06.4';
+const APP_VERSION = '2026-12-06.5';
 let lastCheck = 0;
+if (/[?&](v|r)=/.test(location.search)) history.replaceState(null, '', APP_URL + location.hash);
 function checkUpdate() {
   if (!/^https?:/.test(location.protocol) || location.hash === '#import' || Date.now() - lastCheck < 120000) return;
   lastCheck = Date.now();
@@ -1986,13 +1987,13 @@ function checkUpdate() {
     try { if (sessionStorage.getItem('pl_upd') === m[1]) return; sessionStorage.setItem('pl_upd', m[1]); } catch (e) {}
     const busyNow = document.activeElement && (document.activeElement.isContentEditable || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) || document.querySelector('.ov.show');
     if (busyNow) { toast('Neue Version verfügbar – wird beim nächsten Öffnen geladen'); try { sessionStorage.removeItem('pl_upd'); } catch (e) {} lastCheck = Date.now(); return; }
-    flushNote(); toast('Neue Version wird geladen …'); setTimeout(() => location.reload(), 700);
+    flushNote(); toast('Neue Version wird geladen …'); setTimeout(() => location.replace(APP_URL + '?v=' + encodeURIComponent(m[1]) + location.hash), 700);
   }).catch(() => {});
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 setTimeout(checkUpdate, 1500);
 boot();
-$('#brandLink').onclick = e => { e.preventDefault(); e.stopPropagation(); flushNote(); sessionStorage.removeItem('pl_upd'); location.replace(APP_URL); };
+$('#brandLink').onclick = e => { e.preventDefault(); e.stopPropagation(); flushNote(); try { sessionStorage.removeItem('pl_upd'); } catch (x) {} location.replace(APP_URL + '?r=' + Date.now()); };
 /* ---------- Installierbare App (PWA) ---------- */
 let instEvt = null;
 if ('serviceWorker' in navigator && /^https:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
