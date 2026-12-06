@@ -1591,7 +1591,8 @@ function citeScore(c, r) {
   if (c.year && r.year) { const d = Math.abs(+r.year - +c.year); sc += d === 0 ? 0.15 : d === 1 ? 0.07 : 0; }
   return sc;
 }
-const mapCR = w => { const y = (((w.issued || {})['date-parts'] || [[]])[0] || [])[0]; return {src: 'Crossref', title: (w.title || [''])[0] || '', creators: (w.author || []).map(a => a.family ? {creatorType: 'author', lastName: a.family, firstName: a.given || ''} : {creatorType: 'author', name: a.name || ''}), journal: (w['container-title'] || [''])[0] || '', year: y ? String(y) : '', date: y ? String(y) : '', doi: (w.DOI || '').toLowerCase(), url: w.DOI ? 'https://doi.org/' + w.DOI : '', abstract: '', oa: null}; };
+const unent = x => x && /&\w+;|&#/.test(x) ? new DOMParser().parseFromString(x, 'text/html').documentElement.textContent : (x || '');
+const mapCR = w => { const y = (((w.issued || {})['date-parts'] || [[]])[0] || [])[0]; return {src: 'Crossref', title: unent((w.title || [''])[0]), creators: (w.author || []).map(a => a.family ? {creatorType: 'author', lastName: a.family, firstName: a.given || ''} : {creatorType: 'author', name: a.name || ''}), journal: unent((w['container-title'] || [''])[0]), year: y ? String(y) : '', date: y ? String(y) : '', doi: (w.DOI || '').toLowerCase(), url: w.DOI ? 'https://doi.org/' + w.DOI : '', abstract: '', oa: null}; };
 async function findCite(c) {
   if (c.doi && /^10\.\d/.test(c.doi)) { try { const r = await lookup({doi: c.doi.trim()}); return [{r, sc: 1}]; } catch (e) {} }
   if (c.pmid && /^\d{1,9}$/.test(String(c.pmid).trim())) { try { const r = await lookup({pmid: String(c.pmid).trim()}); return [{r, sc: 1}]; } catch (e) {} }
@@ -1958,7 +1959,7 @@ async function boot() {
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-12-06.1';
+const APP_VERSION = '2026-12-06.2';
 let lastCheck = 0;
 function checkUpdate() {
   if (!/^https?:/.test(location.protocol) || location.hash === '#import' || Date.now() - lastCheck < 120000) return;
