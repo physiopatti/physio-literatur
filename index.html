@@ -190,8 +190,13 @@ details.man{margin:8px 0;font-size:13.5px}details.man summary{cursor:pointer;col
 .fchip{display:inline-flex;align-items:center;gap:4px;background:var(--accs);color:var(--acc);border-radius:999px;padding:3px 4px 3px 11px;font-size:13.5px}
 .fchip button{border:0;background:transparent;min-height:22px;height:22px;width:22px;padding:0;color:inherit;border-radius:50%}
 .fchip button:hover{background:var(--bg)}
-.addf{display:flex;gap:8px}
+.addf{display:flex;gap:8px;flex-wrap:wrap}
 .addf select{flex:1}
+.ftree{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-top:8px}
+.ftree label{display:flex;align-items:center;gap:9px;padding:6px 4px;border-radius:7px;cursor:pointer;font-size:14.5px}
+.ftree label:hover{background:var(--side)}
+.ftree input{width:18px;height:18px;flex:none;accent-color:var(--acc)}
+.ftree .fp{color:var(--muted);font-size:12px}
 .ntabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
 .ntab{min-height:30px;padding:3px 10px;font-size:13px;color:var(--muted)}
 .ntab.on{border-color:var(--acc);color:var(--acc)}
@@ -397,8 +402,16 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
   <label class="dz" id="imgDz" style="margin:10px 0 0;padding:12px">📷 <b>Screenshot oder Foto eines Beitrags</b> einfügen (Strg+V), hierher ziehen oder auswählen – zitierte Studien werden erkannt und gesucht<input type="file" id="imgFile" accept="image/*"></label>
   <label class="dz" id="addDz" style="margin:10px 0 0;padding:12px">Oder <b>PDF-Dateien hierher ziehen</b> bzw. auswählen – Titel und DOI werden aus dem PDF gelesen<input type="file" id="addFile" accept="application/pdf,.pdf" multiple></label>
   <label class="fld">Speichern in <select id="addTgt"></select></label>
+  <div class="addf" style="align-items:center;margin:-4px 0 8px"><span class="fchips" id="addExtra" style="margin:0"></span><button type="button" class="sm" id="addMore">＋ In weitere Ordner</button></div>
   <div id="addRes" style="font-size:14px"></div>
   <div class="btns"><button id="addNo">Schließen</button><button id="addGo" class="primary">Speichern</button></div>
+</div></div>
+<div class="ov" id="fpOv"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="fpH">
+  <h3 id="fpH">Ordner wählen</h3>
+  <p id="fpSub" style="margin:0 0 6px">Ein Paper kann in mehreren Ordnern gleichzeitig liegen – es bleibt trotzdem ein einziger Eintrag mit denselben Notizen, PDFs und Lesestatus.</p>
+  <input type="search" id="fpQ" placeholder="Ordner suchen …" aria-label="Ordner suchen">
+  <div class="ftree" id="fpTree"></div>
+  <div class="btns"><button id="fpNo" type="button">Abbrechen</button><button id="fpOk" type="button" class="primary">Übernehmen</button></div>
 </div></div>
 <div class="ov" id="aiOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="aiH">
   <h3 id="aiH">KI-Übersicht</h3>
@@ -499,8 +512,8 @@ async function newFromFile(file, tgt) {
   const dup = r ? inLib(r) : null;
   if (dup) { if (!hasPdf(dup)) { await store().uploadPdf(dup, file); return {it: dup, msg: 'PDF an vorhandenen Eintrag angehängt: ' + dup.title}; } return {it: dup, msg: 'Schon in deiner Bibliothek (mit PDF): ' + dup.title}; }
   const fname = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
-  const it = await store().createItem(r ? {itemType: 'journalArticle', title: r.title, creators: r.creators, date: r.date, year: r.year, journal: r.journal, doi: r.doi, url: r.url, abstract: r.abstract || '', collections: tgt ? [tgt] : [], tags: []}
-    : {itemType: 'journalArticle', title: info.title || fname, creators: [], collections: tgt ? [tgt] : [], tags: [], extra: ''});
+  const it = await store().createItem(r ? {itemType: 'journalArticle', title: r.title, creators: r.creators, date: r.date, year: r.year, journal: r.journal, doi: r.doi, url: r.url, abstract: r.abstract || '', collections: tgtList(tgt), tags: []}
+    : {itemType: 'journalArticle', title: info.title || fname, creators: [], collections: tgtList(tgt), tags: [], extra: ''});
   await store().uploadPdf(it, file);
   return {it, msg: '✓ ' + it.title + (r ? ' – mit PDF gespeichert' : ' – mit PDF gespeichert, aber ohne DOI im PDF: Titel und Autoren bitte prüfen')};
 }
@@ -517,7 +530,7 @@ async function autoAttach(it, url) {
   return false;
 }
 async function addFound(r, tgt, pdfUrl) {
-  const it = await store().createItem({itemType: 'journalArticle', title: r.title, creators: r.creators, date: r.date, year: r.year, journal: r.journal, doi: r.doi, url: r.url, abstract: r.abstract || '', collections: tgt ? [tgt] : [], tags: [], extra: r.oa ? 'Freies PDF: ' + r.oa : ''});
+  const it = await store().createItem({itemType: 'journalArticle', title: r.title, creators: r.creators, date: r.date, year: r.year, journal: r.journal, doi: r.doi, url: r.url, abstract: r.abstract || '', collections: tgtList(tgt), tags: [], extra: r.oa ? 'Freies PDF: ' + r.oa : ''});
   const att = (pdfUrl || r.oa) ? await autoAttach(it, pdfUrl || r.oa) : false;
   return {it, att};
 }
@@ -1036,6 +1049,35 @@ function renderList() {
     ${ui.view === 'missing' && settings.mode === 'zotero' ? '<p class="demo" style="color:var(--acc);background:var(--accs)">Tipp: In der Zotero-App alle Einträge markieren (Strg+A), Rechtsklick → „Volltext finden“. Die App lädt alle frei verfügbaren PDFs auf einmal – ohne Browser-Sperre. Danach hier auf ↻ klicken.</p>' : ''}
     <div class="rows">${arr.map(rowHTML).join('') || `<p class="empty">${!S.items.length ? 'Noch keine Papers – speichere welche mit der Zotero-Browser-Erweiterung oder über „Entdecken“.' : ui.view === 'unread' ? 'Alles gelesen – stark.' : 'Hier ist noch nichts.'}</p>`}</div>`;
 }
+/* ---------- Ordner-Auswahl mit Häkchen (mehrere Ordner pro Paper) ---------- */
+let fpState = null;
+function openFolderPicker(selected, title, onOk) {
+  fpState = {sel: new Set(selected), onOk};
+  $('#fpH').textContent = title || 'Ordner wählen'; $('#fpQ').value = ''; renderFolderTree(); $('#fpOv').classList.add('show'); $('#fpQ').focus();
+}
+function renderFolderTree() {
+  const q = $('#fpQ').value.trim().toLowerCase(), out = [];
+  const walk = (p, d) => kids(p).forEach(c => { const path = collPath(c.key); if (!q || path.toLowerCase().includes(q)) out.push(`<label style="padding-left:${4 + (q ? 0 : d * 18)}px"><input type="checkbox" data-fk="${esc(c.key)}" ${fpState.sel.has(c.key) ? 'checked' : ''}><span>${esc(c.name)}${q && d ? `<br><span class="fp">${esc(path)}</span>` : ''}</span></label>`); walk(c.key, d + 1); });
+  walk(null, 0);
+  $('#fpTree').innerHTML = out.join('') || '<p class="meta" style="padding:8px">Kein Ordner gefunden.</p>';
+  const n = fpState.sel.size; $('#fpOk').textContent = n ? 'Übernehmen (' + n + ' Ordner)' : 'Übernehmen (ohne Ordner)';
+}
+$('#fpTree').addEventListener('change', e => { const k = e.target.dataset.fk; if (!k) return; if (e.target.checked) fpState.sel.add(k); else fpState.sel.delete(k); const y = $('#fpTree').scrollTop; renderFolderTree(); $('#fpTree').scrollTop = y; });
+$('#fpQ').addEventListener('input', renderFolderTree);
+$('#fpNo').onclick = () => { $('#fpOv').classList.remove('show'); fpState = null; };
+$('#fpOk').onclick = () => { const st = fpState; $('#fpOv').classList.remove('show'); fpState = null; if (st) st.onOk([...st.sel]); };
+$('#fpOv').addEventListener('keydown', e => { if (e.key === 'Escape') $('#fpNo').click(); });
+function pickCollsFor(it) {
+  openFolderPicker(it.collections.filter(collByKey), 'Ordner für „' + (it.title.length > 50 ? it.title.slice(0, 50) + '…' : it.title) + '“', keys => {
+    const lost = it.collections.filter(k => !collByKey(k));
+    run(async () => { await store().updateItem(it, () => ({collections: [...new Set([...keys, ...lost])]})); toast(keys.length ? 'Liegt jetzt in ' + keys.length + (keys.length === 1 ? ' Ordner' : ' Ordnern') : 'Aus allen Ordnern genommen'); });
+  });
+}
+let addExtra = [];
+const tgtList = tgt => [...new Set([tgt, ...($('#addOv').classList.contains('show') ? addExtra : [])].filter(Boolean))];
+function renderAddExtra() { $('#addExtra').innerHTML = addExtra.filter(collByKey).map(k => `<span class="fchip" title="${esc(collPath(k))}">${esc(collByKey(k).name)}<button type="button" data-addx="${esc(k)}" aria-label="Weiteren Ordner entfernen">×</button></span>`).join(''); $('#addMore').textContent = addExtra.length ? '＋ Ordner ändern' : '＋ In weitere Ordner'; }
+$('#addMore').onclick = () => openFolderPicker(addExtra, 'Zusätzliche Ordner für neue Studien', keys => { const main = $('#addTgt').value; addExtra = keys.filter(k => k !== main); renderAddExtra(); });
+$('#addExtra').addEventListener('click', e => { const b = e.target.closest('[data-addx]'); if (!b) return; e.stopPropagation(); addExtra = addExtra.filter(k => k !== b.dataset.addx); renderAddExtra(); });
 function collOptions(sel, exclude = []) {
   const out = []; const walk = (p, d) => kids(p).forEach(c => { if (!exclude.includes(c.key)) out.push(`<option value="${esc(c.key)}" ${sel === c.key ? 'selected' : ''}>${' '.repeat(d)}${esc(c.name)}</option>`); walk(c.key, d + 1); }); walk(null, 0); return out.join('');
 }
@@ -1084,6 +1126,10 @@ function renderDetail() {
     <p class="auth">${esc(authorList(i).join('; ')) || '<span class="meta">Keine Autoren angegeben</span>'}</p>
     <p class="src">${esc(i.journal)}${i.doi ? ` · <a href="https://doi.org/${esc(i.doi)}" target="_blank" rel="noopener">DOI ${esc(i.doi)}</a>` : ''}${!i.doi && i.url ? ` · <a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">Quelle</a>` : ''}</p>
     <div class="status">${r ? `<button class="big isread" data-rtog="${esc(i.key)}">✓ Gelesen</button><p>Bestätigt. Klick setzt es zurück auf ungelesen.</p>` : `<button class="big primary" data-rtog="${esc(i.key)}">Als gelesen bestätigen</button><p>Steht in deiner Leseliste. Tastenkürzel: G</p>`}</div>
+    <div class="sec"><h4>Ordner</h4>
+      <div class="fchips">${i.collections.filter(collByKey).map(k => `<span class="fchip" title="${esc(collPath(k))}">${esc(collPath(k))}<button data-rmcoll="${esc(k)}" aria-label="Aus Ordner ${esc(collByKey(k).name)} entfernen" title="Aus diesem Ordner entfernen">×</button></span>`).join('') || '<span class="meta">Noch in keinem Ordner.</span>'}</div>
+      <div class="addf"><button type="button" data-pickcolls="${esc(i.key)}">📁 Ordner wählen (mehrere möglich)</button></div>
+    </div>
     <div class="sec"><h4>Volltext</h4>
       ${pdfs.length ? `<div class="btns">${pdfs.map(a => `<span class="btns"><button class="primary" data-openpdf="${esc(a.key)}">PDF öffnen${pdfs.length > 1 ? ' – ' + esc(a.title) : ''}</button>${z ? `<a class="sm" href="zotero://open-pdf/library/items/${esc(a.key)}">in der Zotero-App öffnen</a>` : ''}${a.parent !== i.key || a.key === i.key ? '' : `<button class="ghost sm danger" data-delatt="${esc(a.key)}" title="Dieses PDF entfernen">PDF entfernen</button>`}</span>`).join('')}</div>
         <label class="dz" data-pdfdrop="${esc(i.key)}" style="margin-top:12px;padding:12px">Weiteres PDF anhängen: hierher ziehen oder <b>auswählen</b><input type="file" accept="application/pdf,.pdf" data-pdfin="${esc(i.key)}"></label>`
@@ -1106,10 +1152,6 @@ function renderDetail() {
       <form class="aiq" data-linkform="${esc(i.key)}" style="margin-top:12px"><input type="url" name="u" placeholder="Oder Link zu einem PDF einfügen" aria-label="PDF-Link" style="font-size:15px"><button type="submit">PDF über Link anhängen</button></form>
     </div>
     <div class="sec"><h4>Frag das Paper</h4>${chatHTML(i)}</div>
-    <div class="sec"><h4>Ordner</h4>
-      <div class="fchips">${i.collections.filter(collByKey).map(k => `<span class="fchip" title="${esc(collPath(k))}">${esc(collByKey(k).name)}<button data-rmcoll="${esc(k)}" aria-label="Aus Ordner entfernen">×</button></span>`).join('') || '<span class="meta">Noch in keinem Ordner.</span>'}</div>
-      <div class="addf"><select id="addColl" aria-label="Ordner hinzufügen"><option value="">Zu Ordner hinzufügen …</option>${collOptions(null, i.collections)}</select></div>
-    </div>
     <div class="sec"><h4>Notizen</h4>
       <div class="ntabs">${ns.map((n, ix) => `<button class="ntab${n === cur ? ' on' : ''}" data-note="${esc(n.key)}">${esc(strip(n.html).slice(0, 26) || 'Notiz ' + (ix + 1))}</button>`).join('')}<button class="ntab add" data-newnote>+ Neue Notiz</button></div>
       <div class="tb"><button data-cmd="bold" title="Fett"><b>F</b></button><button data-cmd="italic" title="Kursiv"><i>K</i></button><button data-cmd="h3">Überschrift</button><button data-cmd="insertUnorderedList">• Liste</button><button data-cmd="insertOrderedList">1. Liste</button><button data-tpl title="Gliederung für Studien einfügen">Vorlage einfügen</button><button data-aisum title="Claude füllt die Vorlage aus PDF oder Abstract aus">KI: zusammenfassen</button>${cur ? '<button data-delnote class="danger">Löschen</button>' : ''}<span class="nsave" id="nsave">${cur ? 'Gespeichert' : ''}</span></div>
@@ -1462,6 +1504,7 @@ document.addEventListener('click', async e => {
   if ('copyreq' in ds) { try { await navigator.clipboard.writeText($('#reqTxt').value); toast('Text kopiert'); } catch (err) { $('#reqTxt').select(); toast('Kopieren nicht erlaubt – Text ist markiert, kopiere mit Strg+C.'); } return; }
   if (ds.setreq && it) { run(async () => { await setReq(it, true); ui.reqOpen = false; toast('Als angefragt markiert – du wirst nach ' + settings.remindDays + ' Tagen erinnert'); }); return; }
   if (ds.unreq && it) { run(() => setReq(it, false)); return; }
+  if (ds.pickcolls && it) { pickCollsFor(it); return; }
   if (ds.rmcoll && it) { run(() => store().updateItem(it, x => ({collections: x.collections.filter(k => k !== ds.rmcoll)}))); return; }
   if (ds.note) { flushNote(); ui.noteKey = ds.note; ui.newNote = false; renderDetail(); return; }
   if ('newnote' in ds) { flushNote(); ui.newNote = true; ui.noteKey = null; renderDetail(); $('#ed').focus(); return; }
@@ -1669,6 +1712,7 @@ $('#imgFile').onchange = e => { const f = e.target.files[0]; if (f) citesFrom({f
 
 function openQuick(text = '') {
   $('#addTgt').innerHTML = '<option value="">ohne Ordner</option>' + collOptions(ui.view === 'coll' ? ui.coll : (ui.lastTarget || null));
+  addExtra = []; renderAddExtra();
   $('#addIn').value = text; $('#addRes').innerHTML = ''; $('#addOv').classList.add('show'); $('#addIn').focus();
 }
 $('#quickBtn').onclick = () => openQuick();
@@ -1853,10 +1897,10 @@ async function importFromPublisher(d) {
   let r = null;
   if (d.doi) { try { r = await lookup({doi: d.doi}); } catch (e) { if (e.message === NET_ERR) throw e; } }
   if (!r && file) return newFromFile(file, tgt);
-  if (!r) { const it = await store().createItem({itemType: 'journalArticle', title: d.title || d.url, creators: [], url: d.url, collections: tgt ? [tgt] : [], tags: [], extra: ''}); return {it, msg: '✓ ' + it.title + ' – ohne DOI und ohne PDF gespeichert, bitte Angaben prüfen'}; }
+  if (!r) { const it = await store().createItem({itemType: 'journalArticle', title: d.title || d.url, creators: [], url: d.url, collections: tgtList(tgt), tags: [], extra: ''}); return {it, msg: '✓ ' + it.title + ' – ohne DOI und ohne PDF gespeichert, bitte Angaben prüfen'}; }
   const dup = inLib(r);
   if (dup) { if (file && !hasPdf(dup)) { await store().uploadPdf(dup, file); return {it: dup, msg: 'PDF an vorhandenen Eintrag angehängt: ' + dup.title}; } return {it: dup, msg: 'Schon in deiner Bibliothek' + (hasPdf(dup) ? ' (mit PDF)' : '') + ': ' + dup.title}; }
-  if (file) { const it = await store().createItem({itemType: 'journalArticle', title: r.title, creators: r.creators, date: r.date, year: r.year, journal: r.journal, doi: r.doi, url: r.url, abstract: r.abstract || '', collections: tgt ? [tgt] : [], tags: [], extra: ''}); await store().uploadPdf(it, file); return {it, msg: '✓ ' + r.title + ' – mit PDF gespeichert'}; }
+  if (file) { const it = await store().createItem({itemType: 'journalArticle', title: r.title, creators: r.creators, date: r.date, year: r.year, journal: r.journal, doi: r.doi, url: r.url, abstract: r.abstract || '', collections: tgtList(tgt), tags: [], extra: ''}); await store().uploadPdf(it, file); return {it, msg: '✓ ' + r.title + ' – mit PDF gespeichert'}; }
   const {it, att} = await addFound(r, tgt, d.pdfUrl);
   return {it, msg: '✓ ' + r.title + (att ? ' – PDF angehängt' : ' – gespeichert, PDF fehlt noch')};
 }
@@ -1976,7 +2020,7 @@ async function boot() {
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-12-06.5';
+const APP_VERSION = '2026-12-06.6';
 let lastCheck = 0;
 if (/[?&](v|r)=/.test(location.search)) history.replaceState(null, '', APP_URL + location.hash);
 function checkUpdate() {
