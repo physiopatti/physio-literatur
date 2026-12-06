@@ -197,6 +197,13 @@ details.man{margin:8px 0;font-size:13.5px}details.man summary{cursor:pointer;col
 .ftree label:hover{background:var(--side)}
 .ftree input{width:18px;height:18px;flex:none;accent-color:var(--acc)}
 .ftree .fp{color:var(--muted);font-size:12px}
+.ftree .frow{display:flex;align-items:center;gap:2px}
+.ftree .frow label{flex:1;min-width:0}
+.ftree .fx{flex:none;width:30px;height:30px;min-height:30px;padding:0;border:0;background:transparent;color:var(--muted);font-size:13px;border-radius:6px;transition:transform .15s}
+.ftree .fx:hover{background:var(--side);color:var(--ink)}
+.ftree .fx.open{transform:rotate(90deg)}
+.ftree .fsp{flex:none;width:30px}
+.ftree .fcnt{margin-left:auto;font-size:11.5px;color:var(--acc);background:var(--accs);border-radius:99px;padding:1px 8px;white-space:nowrap}
 .ntabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
 .ntab{min-height:30px;padding:3px 10px;font-size:13px;color:var(--muted)}
 .ntab.on{border-color:var(--acc);color:var(--acc)}
@@ -1052,16 +1059,25 @@ function renderList() {
 /* ---------- Ordner-Auswahl mit Häkchen (mehrere Ordner pro Paper) ---------- */
 let fpState = null;
 function openFolderPicker(selected, title, onOk) {
-  fpState = {sel: new Set(selected), onOk};
+  const open = new Set(); selected.forEach(k => { let c = collByKey(k); while (c && c.parent) { open.add(c.parent); c = collByKey(c.parent); } });
+  fpState = {sel: new Set(selected), onOk, open};
   $('#fpH').textContent = title || 'Ordner wählen'; $('#fpQ').value = ''; renderFolderTree(); $('#fpOv').classList.add('show'); $('#fpQ').focus();
 }
 function renderFolderTree() {
   const q = $('#fpQ').value.trim().toLowerCase(), out = [];
-  const walk = (p, d) => kids(p).forEach(c => { const path = collPath(c.key); if (!q || path.toLowerCase().includes(q)) out.push(`<label style="padding-left:${4 + (q ? 0 : d * 18)}px"><input type="checkbox" data-fk="${esc(c.key)}" ${fpState.sel.has(c.key) ? 'checked' : ''}><span>${esc(c.name)}${q && d ? `<br><span class="fp">${esc(path)}</span>` : ''}</span></label>`); walk(c.key, d + 1); });
+  const selBelow = k => [...descSet(k)].filter(x => x !== k && fpState.sel.has(x)).length;
+  const walk = (p, d) => kids(p).forEach(c => {
+    const path = collPath(c.key), has = kids(c.key).length > 0, isOpen = fpState.open.has(c.key);
+    if (q) { if (path.toLowerCase().includes(q)) out.push(`<div class="frow"><label><input type="checkbox" data-fk="${esc(c.key)}" ${fpState.sel.has(c.key) ? 'checked' : ''}><span>${esc(c.name)}${d ? `<br><span class="fp">${esc(path)}</span>` : ''}</span></label></div>`); walk(c.key, d + 1); return; }
+    const n = has && !isOpen ? selBelow(c.key) : 0;
+    out.push(`<div class="frow" style="padding-left:${d * 22}px">${has ? `<button type="button" class="fx${isOpen ? ' open' : ''}" data-fx="${esc(c.key)}" aria-expanded="${isOpen}" aria-label="${isOpen ? 'Unterordner von ' + esc(c.name) + ' zuklappen' : 'Unterordner von ' + esc(c.name) + ' aufklappen'}">▶</button>` : '<span class="fsp"></span>'}<label><input type="checkbox" data-fk="${esc(c.key)}" ${fpState.sel.has(c.key) ? 'checked' : ''}><span>${esc(c.name)}</span>${n ? `<span class="fcnt">${n} darunter gewählt</span>` : ''}</label></div>`);
+    if (isOpen) walk(c.key, d + 1);
+  });
   walk(null, 0);
   $('#fpTree').innerHTML = out.join('') || '<p class="meta" style="padding:8px">Kein Ordner gefunden.</p>';
   const n = fpState.sel.size; $('#fpOk').textContent = n ? 'Übernehmen (' + n + ' Ordner)' : 'Übernehmen (ohne Ordner)';
 }
+$('#fpTree').addEventListener('click', e => { const b = e.target.closest('[data-fx]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.fx; if (fpState.open.has(k)) fpState.open.delete(k); else fpState.open.add(k); const y = $('#fpTree').scrollTop; renderFolderTree(); $('#fpTree').scrollTop = y; });
 $('#fpTree').addEventListener('change', e => { const k = e.target.dataset.fk; if (!k) return; if (e.target.checked) fpState.sel.add(k); else fpState.sel.delete(k); const y = $('#fpTree').scrollTop; renderFolderTree(); $('#fpTree').scrollTop = y; });
 $('#fpQ').addEventListener('input', renderFolderTree);
 $('#fpNo').onclick = () => { $('#fpOv').classList.remove('show'); fpState = null; };
@@ -2020,7 +2036,7 @@ async function boot() {
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-12-06.6';
+const APP_VERSION = '2026-12-06.7';
 let lastCheck = 0;
 if (/[?&](v|r)=/.test(location.search)) history.replaceState(null, '', APP_URL + location.hash);
 function checkUpdate() {
