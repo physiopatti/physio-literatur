@@ -170,6 +170,14 @@ details.man{margin:8px 0;font-size:13.5px}details.man summary{cursor:pointer;col
 .dz:hover,.dz.drop{border-color:var(--acc);color:var(--acc)}
 .dz input{display:none}
 .dz b{color:var(--ink);font-weight:500}
+.cite{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}
+.cite:first-of-type{border-top:0}
+.cite .raw{font-size:13px;color:var(--muted);font-style:italic}
+.cite label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer}
+.cite label input{margin-top:3px}
+.cite select{font-size:13.5px}
+.conf{font-size:11.5px;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.conf.hi{background:light-dark(#e3f1e8,#1f3a2a);color:var(--ok)}.conf.mid{background:light-dark(#fbf0dc,#3a3020);color:light-dark(#8a5a00,#e0b060)}.conf.lo{background:light-dark(#fbe5e3,#3a2220);color:var(--bad)}
 .box{background:var(--side);border-radius:10px;padding:14px;margin-top:10px}
 .box textarea{min-height:190px;font-size:14px;line-height:1.5;margin:8px 0}
 .box p{margin:0 0 6px;font-size:14px}
@@ -367,8 +375,9 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
 </div></div>
 <div class="ov" id="addOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="addH">
   <h3 id="addH">Studie schnell speichern</h3>
-  <p>Füge eine DOI, einen PubMed-Link, eine PMID oder einen direkten Link zu einem PDF ein, auch mehrere, eine pro Zeile. Die Daten werden automatisch geholt.</p>
+  <p>Füge eine DOI, einen PubMed-Link, eine PMID oder einen direkten Link zu einem PDF ein, auch mehrere, eine pro Zeile. Oder kopiere einen Text mit Literaturangaben hinein, z. B. „Smith et al. 2021“ – die Studien werden dann gesucht.</p>
   <textarea id="addIn" rows="4" placeholder="10.1016/j.jse.2024.01.001&#10;https://pubmed.ncbi.nlm.nih.gov/12345678/&#10;https://www.beispiel-journal.org/artikel.pdf" style="min-height:110px"></textarea>
+  <label class="dz" id="imgDz" style="margin:10px 0 0;padding:12px">📷 <b>Screenshot oder Foto eines Beitrags</b> einfügen (Strg+V), hierher ziehen oder auswählen – zitierte Studien werden erkannt und gesucht<input type="file" id="imgFile" accept="image/*"></label>
   <label class="dz" id="addDz" style="margin:10px 0 0;padding:12px">Oder <b>PDF-Dateien hierher ziehen</b> bzw. auswählen – Titel und DOI werden aus dem PDF gelesen<input type="file" id="addFile" accept="application/pdf,.pdf" multiple></label>
   <label class="fld">Speichern in <select id="addTgt"></select></label>
   <div id="addRes" style="font-size:14px"></div>
@@ -1511,6 +1520,7 @@ document.addEventListener('dragover', e => {
   const node = e.target.closest('[data-coll],[data-rootdrop]'), pz = e.target.closest('[data-pdfdrop],[data-item]');
   document.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
   if (isFile(e) && e.target.closest('#addDz')) { e.preventDefault(); $('#addDz').classList.add('drop'); return; }
+  if (isFile(e) && e.target.closest('#imgDz')) { e.preventDefault(); $('#imgDz').classList.add('drop'); return; }
   if ((isFile(e) || (!drag && isLink(e))) && pz) { e.preventDefault(); pz.classList.add('drop'); return; }
   if (isFile(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; return; }
   if (!drag || !node) return;
@@ -1521,6 +1531,7 @@ document.addEventListener('dragover', e => {
 document.addEventListener('drop', e => {
   document.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
   if (isFile(e) && e.target.closest('#addDz')) { e.preventDefault(); addFiles([...e.dataTransfer.files]); return; }
+  if (isFile(e) && e.target.closest('#imgDz')) { e.preventDefault(); const f = [...e.dataTransfer.files].find(x => /^image\//.test(x.type)); if (f) citesFrom({file: f}); return; }
   if (isFile(e)) { e.preventDefault(); const pz = e.target.closest('[data-pdfdrop],[data-item]'); const f = e.dataTransfer.files[0]; if (pz && f) upload(pz.dataset.pdfdrop || pz.dataset.item, f); return; }
   if (!drag && isLink(e)) { const pz = e.target.closest('[data-pdfdrop],[data-item]'); if (pz) { e.preventDefault(); const u = e.dataTransfer.getData('text/uri-list').split(/\r?\n/).find(x => /^https?:/i.test(x)); const it = S.items.find(x => x.key === (pz.dataset.pdfdrop || pz.dataset.item)); if (u && it) run(async () => { await attachFromUrl(it, u); toast('PDF über den Link angehängt'); }); } return; }
   const node = e.target.closest('[data-coll],[data-rootdrop]'); if (!drag || !node) return; e.preventDefault();
@@ -1556,6 +1567,88 @@ async function lookup(id) {
   if (r.doi) { try { const w = await Disc.work(r.doi); r.oa = (w.open_access && w.open_access.oa_url) || null; } catch (e) {} }
   return r;
 }
+/* ---------- Zitate aus Screenshot oder Text erkennen und Studien suchen ---------- */
+async function imgToB64(file) {
+  const url = URL.createObjectURL(file), img = new Image(); img.src = url; await img.decode();
+  const sc = Math.min(1, 1568 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+  return c.toDataURL('image/jpeg', 0.88).split(',')[1];
+}
+const CITE_PROMPT = 'The attached content is a post, slide, article or text that cites scientific literature. Find EVERY study, review, trial or guideline that is cited or clearly referred to (including short forms like "Smith et al. 2021" or "a 2019 RCT in JOSPT"). Reply with JSON only, no explanation, in this exact form: {"citations":[{"raw":"the citation text exactly as shown","authors":"last name of first author","year":"","title":"full title only if visible","journal":"","doi":"","pmid":"","topic":"4-10 English search keywords describing what this study is about, taken from the surrounding text"}]}. Never invent anything: leave fields empty when they are not visible. If nothing is cited, reply {"citations":[]}.';
+async function extractCites(src) {
+  const content = src.file ? [{type: 'image', source: {type: 'base64', media_type: 'image/jpeg', data: await imgToB64(src.file)}}, {type: 'text', text: CITE_PROMPT}] : [{type: 'text', text: CITE_PROMPT + '\n\n<content>\n' + src.text.slice(0, 20000) + '\n</content>'}];
+  const j = await AI.raw({max_tokens: 3000, messages: [{role: 'user', content}]});
+  const t = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = t.match(/\{[\s\S]*\}/);
+  try { return (JSON.parse(m ? m[0] : t).citations || []).filter(c => c && (c.raw || c.title || c.doi || c.pmid)); } catch (e) { throw new Error('Die KI-Antwort war nicht lesbar – bitte nochmal versuchen.'); }
+}
+const normW = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+function overlap(a, b) { const A = new Set(normW(a)), B = new Set(normW(b)); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / Math.min(A.size, B.size); }
+function citeScore(c, r) {
+  let sc = c.title ? 0.6 * overlap(c.title, r.title) : 0.35 * overlap(c.topic, r.title + ' ' + (r.journal || ''));
+  const ln = normW(c.authors)[0];
+  if (ln && (r.creators || []).some(a => normW(a.lastName || a.name).includes(ln))) sc += 0.25;
+  if (c.year && r.year) { const d = Math.abs(+r.year - +c.year); sc += d === 0 ? 0.15 : d === 1 ? 0.07 : 0; }
+  return sc;
+}
+const mapCR = w => { const y = (((w.issued || {})['date-parts'] || [[]])[0] || [])[0]; return {src: 'Crossref', title: (w.title || [''])[0] || '', creators: (w.author || []).map(a => a.family ? {creatorType: 'author', lastName: a.family, firstName: a.given || ''} : {creatorType: 'author', name: a.name || ''}), journal: (w['container-title'] || [''])[0] || '', year: y ? String(y) : '', date: y ? String(y) : '', doi: (w.DOI || '').toLowerCase(), url: w.DOI ? 'https://doi.org/' + w.DOI : '', abstract: '', oa: null}; };
+async function findCite(c) {
+  if (c.doi && /^10\.\d/.test(c.doi)) { try { const r = await lookup({doi: c.doi.trim()}); return [{r, sc: 1}]; } catch (e) {} }
+  if (c.pmid && /^\d{1,9}$/.test(String(c.pmid).trim())) { try { const r = await lookup({pmid: String(c.pmid).trim()}); return [{r, sc: 1}]; } catch (e) {} }
+  const q = [c.title || c.topic || c.raw, c.authors, c.year, c.journal].filter(Boolean).join(' ').slice(0, 300);
+  const [cr, oa] = await Promise.all([
+    getJSON('https://api.crossref.org/works?rows=6&select=DOI,title,author,issued,container-title&query.bibliographic=' + encodeURIComponent(q)).then(j => ((j.message || {}).items || []).map(mapCR)).catch(() => []),
+    Disc.openalex(q).then(a => a.slice(0, 6)).catch(() => [])
+  ]);
+  const seen = new Set(), all = [];
+  [...cr, ...oa].forEach(r => { const k = (r.doi || r.title).toLowerCase(); if (!r.title || seen.has(k)) return; seen.add(k); all.push({r, sc: citeScore(c, r)}); });
+  return all.sort((a, b) => b.sc - a.sc).slice(0, 4);
+}
+const confOf = sc => sc >= 0.7 ? ['hi', 'sicher'] : sc >= 0.45 ? ['mid', 'wahrscheinlich'] : ['lo', 'unsicher'];
+let citeState = [];
+function renderCites() {
+  const res = $('#addRes');
+  if (!citeState.length) { res.innerHTML = '<div class="box"><p>Keine zitierten Studien erkannt. Tipp: Bild schärfer oder näher aufnehmen, oder den Text der Literaturangabe hineinkopieren.</p></div>'; return; }
+  const n = citeState.filter(x => x.on).length;
+  res.innerHTML = `<div class="box"><p><b>${citeState.length} ${citeState.length === 1 ? 'Zitat' : 'Zitate'} erkannt</b> – bitte die Treffer kurz prüfen. Gespeichert wird als „ungelesen“.</p>${citeState.map((x, i) => {
+    const cur = x.cands[x.pick], dup = cur && inLib(cur.r), cf = cur ? confOf(cur.sc) : null;
+    return `<div class="cite"><p class="raw">„${esc(x.c.raw || x.c.title || '')}“</p>${x.loading ? '<p class="meta">Suche läuft …</p>' : !x.cands.length ? `<p class="bad-t">Nicht gefunden. <a href="https://scholar.google.com/scholar?q=${encodeURIComponent([x.c.raw, x.c.topic].filter(Boolean).join(' '))}" target="_blank" rel="noopener">In Google Scholar suchen</a></p>` : `
+      <label><input type="checkbox" data-cion="${i}" ${x.on ? 'checked' : ''} ${dup ? 'disabled' : ''}><span><b>${esc(cur.r.title)}</b><br><span class="meta">${esc([((cur.r.creators || [])[0] || {}).lastName || ((cur.r.creators || [])[0] || {}).name || '', cur.r.year, cur.r.journal].filter(Boolean).join(' · '))}</span></span><span class="conf ${cf[0]}">${cf[1]}</span></label>
+      ${dup && !x.done ? '<p class="meta">✓ Schon in deiner Bibliothek</p>' : ''}${x.done ? `<p class="${x.done.ok ? 'ok-t' : 'bad-t'}">${esc(x.done.msg)}</p>` : ''}
+      ${x.cands.length > 1 ? `<select data-cipick="${i}" aria-label="Anderen Treffer wählen">${x.cands.map((c, k) => `<option value="${k}" ${k === x.pick ? 'selected' : ''}>${esc(((c.r.creators || [])[0] || {}).lastName || '')} ${esc(c.r.year)} – ${esc(c.r.title.slice(0, 90))}</option>`).join('')}</select>` : ''}`}</div>`; }).join('')}
+    <div class="btns" style="justify-content:flex-start;margin-top:10px"><button class="primary" id="citeAdd" ${n ? '' : 'disabled'}>${n} ${n === 1 ? 'Studie' : 'Studien'} hinzufügen</button></div></div>`;
+  res.querySelectorAll('[data-cion]').forEach(b => b.onchange = () => { citeState[+b.dataset.cion].on = b.checked; renderCites(); });
+  res.querySelectorAll('[data-cipick]').forEach(b => b.onchange = () => { const x = citeState[+b.dataset.cipick]; x.pick = +b.value; x.on = !inLib(x.cands[x.pick].r); renderCites(); });
+  const go = $('#citeAdd'); if (go) go.onclick = addCites;
+}
+async function citesFrom(src) {
+  const res = $('#addRes');
+  if (!settings.aiKey) { res.innerHTML = '<div class="box"><p class="bad-t">Zum Erkennen von Zitaten braucht es einen Claude-Schlüssel: Einstellungen → KI &amp; Suche.</p></div>'; return; }
+  if (src.file && !/^image\//.test(src.file.type)) { res.innerHTML = '<div class="box"><p class="bad-t">Bitte ein Bild (PNG, JPG, Screenshot) verwenden.</p></div>'; return; }
+  res.innerHTML = '<div class="box"><p>' + (src.file ? 'Bild wird gelesen' : 'Text wird gelesen') + ' und Zitate werden erkannt …</p></div>'; busy(true); $('#addGo').disabled = true;
+  try {
+    const cites = await extractCites(src);
+    citeState = cites.map(c => ({c, cands: [], pick: 0, on: false, loading: true})); renderCites(); res.scrollIntoView({block: 'start', behavior: 'smooth'});
+    await Promise.all(citeState.map(async x => { try { x.cands = await findCite(x.c); } catch (e) { x.cands = []; } x.loading = false; const b = x.cands[0]; x.on = !!b && b.sc >= 0.45 && !inLib(b.r); renderCites(); }));
+    renderCites();
+  } catch (e) { res.innerHTML = '<div class="box"><p class="bad-t">' + esc(e.message) + '</p></div>'; }
+  busy(false); $('#addGo').disabled = false;
+}
+async function addCites() {
+  const tgt = $('#addTgt').value || null; ui.lastTarget = tgt; busy(true); $('#citeAdd').disabled = true; let last = null, n = 0;
+  for (const x of citeState) {
+    if (!x.on || !x.cands.length) continue; let r = x.cands[x.pick].r;
+    try { if (r.doi) { try { r = await lookup({doi: r.doi}); } catch (e) {} }
+      if (inLib(r)) { x.done = {ok: true, msg: 'Schon in deiner Bibliothek'}; }
+      else { const {it, att} = await addFound(r, tgt); last = it; n++; x.done = {ok: true, msg: '✓ Hinzugefügt' + (att ? ' – PDF automatisch angehängt' : r.oa ? ' – freier PDF-Link gespeichert' : ' – PDF fehlt noch')}; }
+      x.on = false;
+    } catch (e) { x.done = {ok: false, msg: e.message}; }
+    renderCites();
+  }
+  busy(false); renderAll(); if (n) toast(n + (n === 1 ? ' Studie' : ' Studien') + ' hinzugefügt' + (tgt ? '' : ' (ohne Ordner)'));
+}
+$('#imgFile').onchange = e => { const f = e.target.files[0]; if (f) citesFrom({file: f}); e.target.value = ''; };
+
 function openQuick(text = '') {
   $('#addTgt').innerHTML = '<option value="">ohne Ordner</option>' + collOptions(ui.view === 'coll' ? ui.coll : (ui.lastTarget || null));
   $('#addIn').value = text; $('#addRes').innerHTML = ''; $('#addOv').classList.add('show'); $('#addIn').focus();
@@ -1581,6 +1674,7 @@ $('#addGo').onclick = async () => {
     catch (e) { $('#addRes').insertAdjacentHTML('beforeend', '<p class="bad-t">' + esc(e.message) + '</p>'); }
     busy(false); $('#addGo').disabled = false; renderAll(); return; }
   const ids = parseIds($('#addIn').value), tgt = $('#addTgt').value || null, res = $('#addRes'); if (!ids.length) return;
+  if (ids.every(i => !i.doi && !i.pmid && !i.url) && $('#addIn').value.trim().length > 12) { citesFrom({text: $('#addIn').value.trim()}); return; }
   ui.lastTarget = tgt; $('#addGo').disabled = true; busy(true);
   const lines = []; let last = null; const left = [];
   const show = () => res.innerHTML = '<div class="box">' + lines.join('') + '</div>';
@@ -1606,6 +1700,12 @@ $('#addGo').onclick = async () => {
   if (last && ids.length === 1 && !left.length) { ui.tab = 'lib'; if (tgt) { ui.view = 'coll'; ui.coll = tgt; } ui.sel = last.key; ui.noteKey = null; ui.newNote = false; $('#addOv').classList.remove('show'); toast('Gespeichert – steht als ungelesen in deiner Liste'); }
   renderAll();
 };
+document.addEventListener('paste', e => {
+  const img = [...((e.clipboardData && e.clipboardData.items) || [])].find(x => x.kind === 'file' && /^image\//.test(x.type));
+  if (!img) return; const open = document.querySelector('.ov.show');
+  if (open && open.id !== 'addOv') return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (!open) openQuick(); citesFrom({file: img.getAsFile()});
+}, true);
 document.addEventListener('paste', e => {
   const a = document.activeElement, tag = (a && a.tagName) || '';
   if (/INPUT|TEXTAREA|SELECT/.test(tag) || (a && a.isContentEditable) || document.querySelector('.ov.show')) return;
@@ -1858,7 +1958,7 @@ async function boot() {
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-12-05.4';
+const APP_VERSION = '2026-12-06.1';
 let lastCheck = 0;
 function checkUpdate() {
   if (!/^https?:/.test(location.protocol) || location.hash === '#import' || Date.now() - lastCheck < 120000) return;
