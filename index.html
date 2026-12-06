@@ -79,6 +79,7 @@ details.man{margin:8px 0;font-size:13.5px}details.man summary{cursor:pointer;col
 /* Raster */
 .app{display:grid;grid-template-columns:290px minmax(0,1fr) minmax(0,1.15fr);height:calc(100% - 58px)}
 .app.wide{grid-template-columns:290px minmax(0,1fr)}
+.app.wide #detail{display:none}
 .side{background:var(--side);border-right:1px solid var(--line);overflow:auto;padding:14px 10px 30px}
 .list{overflow:auto;border-right:1px solid var(--line)}
 .detail{overflow:auto;background:var(--card)}
@@ -296,6 +297,32 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
  .prof{max-width:84px}
  #reloadBtn{display:none}
 }
+.chip.lv{font-weight:500}
+.chip.l0{background:#1d5d72;color:#fff}.chip.l1{background:#2d7a53;color:#fff}.chip.l2{background:light-dark(#d9eee2,#1f3a2a);color:var(--ok)}.chip.l3{background:light-dark(#e3eef2,#1f3138);color:var(--acc)}.chip.l4{background:light-dark(#f3ecdc,#3a3020);color:light-dark(#7a5a10,#e0b060)}
+.chip.ql{background:light-dark(#ece7f6,#2b2540);color:light-dark(#5b3fa0,#b9a4ec)}
+.warnbox{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;background:var(--warns);color:var(--warn)}.warnbox.bad{background:light-dark(#fbe5e3,#3a2220);color:var(--bad)}.warnbox a{color:inherit;font-weight:500}
+.row.retr h3{text-decoration:line-through;text-decoration-color:var(--bad)}
+.ctab{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}.ctab th{text-align:left;vertical-align:top;color:var(--muted);font-weight:500;padding:6px 10px 6px 0;width:32%}.ctab td{padding:6px 0;vertical-align:top}.ctab tr+tr{border-top:1px solid var(--line)}
+.linkbtn{border:0;background:none;color:var(--acc);padding:4px 0;min-height:0;font-size:14px;margin-top:6px}
+.qlist{padding-left:22px;margin:8px 0}.qlist li{padding:8px 0;border-top:1px solid var(--line)}.qlist li:first-child{border-top:0}
+.qrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.qt{flex:1 1 240px;font-size:14px}
+.qseg button{font-size:12.5px;padding:4px 9px;min-height:30px}
+.qwhy{font-size:12.5px;color:var(--muted);margin:4px 0 0}.qwhy q{font-style:italic}
+.qres{font-size:15px;margin-top:10px}
+#qBody{max-height:62vh;overflow:auto}
+.etab-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin:14px 20px 30px}
+.etab{border-collapse:collapse;font-size:13px;min-width:1000px;width:100%}
+.etab th{position:sticky;top:0;background:var(--side);text-align:left;border-bottom:1px solid var(--line);padding:0;z-index:1}
+.etab th button{border:0;background:transparent;font-weight:600;font-size:12.5px;padding:9px 10px;min-height:0;width:100%;text-align:left;border-radius:0;white-space:nowrap}
+.etab td{padding:9px 10px;vertical-align:top;border-top:1px solid var(--line);line-height:1.4}
+.etab tr[data-trow]{cursor:pointer}.etab tr[data-trow]:hover td{background:var(--side)}
+.etab tr.retr td{opacity:.6}
+.dgrp{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0}.dgrp.done{opacity:.6}
+.drow{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px;cursor:pointer}.drow input{margin-top:4px;accent-color:var(--acc)}
+#dBody{max-height:60vh;overflow:auto}
+.bibout{max-height:45vh;overflow:auto;margin-top:12px}.bibhtml .csl{padding-left:2em;text-indent:-2em;margin:0 0 8px;font-size:14px;line-height:1.5}.bibpre{white-space:pre-wrap;font-size:12px;background:var(--side);padding:10px;border-radius:8px}
+.node .wb{font-size:11px;margin-left:2px;flex:none}.node .wb.new{background:var(--warns);color:var(--warn);border-radius:99px;padding:0 6px;font-weight:600}
+.chkl{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0;cursor:pointer}.chkl input{accent-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -367,6 +394,10 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
     <label class="fld">An offene Anfragen erinnern nach (Tagen)<input id="sDays" type="number" min="1" max="120"></label>
   </section>
   <section class="ssec" data-sec="tools" hidden>
+  <div class="fld">Evidenzstufen &amp; Rückzüge
+    <small>Die App ordnet Papers automatisch einer Evidenzstufe zu (Studientyp aus PubMed) und warnt bei zurückgezogenen Studien (OpenAlex, Crossref). Das läuft einmal täglich von selbst.</small>
+    <div class="btns" style="margin-top:6px"><button type="button" data-rescan>Jetzt alle prüfen</button></div>
+  </div>
   <div class="fld">Als App aufs Handy oder den PC
     <small id="sInstHint">Mit eigenem Symbol am Startbildschirm, ohne Adressleiste.</small>
     <div class="btns" style="margin-top:6px"><button id="sInst" type="button" class="primary">Als App installieren</button></div>
@@ -420,6 +451,21 @@ details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)
   <div class="ftree" id="fpTree"></div>
   <div class="btns"><button id="fpNo" type="button">Abbrechen</button><button id="fpOk" type="button" class="primary">Übernehmen</button></div>
 </div></div>
+<div class="ov" id="qOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="qH"><h3 id="qH">Qualität bewerten</h3><div id="qBody"></div>
+  <div class="btns"><button id="qNo" type="button">Abbrechen</button><button id="qSave" type="button" class="primary" disabled>Bewertung speichern</button></div></div></div>
+<div class="ov" id="wOv"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="wH"><h3 id="wH">Literatur-Wächter</h3>
+  <p>Die App prüft PubMed regelmäßig auf neue Studien zu diesem Ordner und zeigt sie dir mit 🔔 an – Studien, die schon in der Bibliothek sind, werden ausgelassen.</p>
+  <label class="fld">PubMed-Suche<textarea id="wQ" rows="4" placeholder='z. B. ("frozen shoulder" OR "adhesive capsulitis") AND (exercise OR physiotherapy)'></textarea></label>
+  <label class="chkl"><input type="checkbox" id="wStrict"> Nur Leitlinien, systematische Reviews, Meta-Analysen und RCTs</label>
+  <div class="btns" style="justify-content:flex-start;flex-wrap:wrap"><button id="wAi" type="button">KI: Suche vorschlagen</button><button id="wTest" type="button">Treffer zählen</button></div><p id="wRes" class="meta" style="min-height:1.4em"></p>
+  <div class="btns"><button id="wDel" type="button" class="danger ghost">Wächter entfernen</button><button id="wNo" type="button">Abbrechen</button><button id="wSave" type="button" class="primary">Speichern</button></div></div></div>
+<div class="ov" id="dOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="dH"><h3 id="dH">Duplikate finden</h3><div id="dBody"></div>
+  <div class="btns"><button id="dNo" type="button">Schließen</button><button id="dAll" type="button" class="primary">Alle zusammenführen</button></div></div></div>
+<div class="ov" id="bOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="bH"><h3 id="bH">Literaturliste</h3>
+  <div class="tgrid"><label class="fld">Umfang<select id="bScope"></select></label><label class="fld">Zitierstil<select id="bStyle"><option value="apa">APA 7</option><option value="vancouver">Vancouver</option><option value="american-medical-association">AMA</option><option value="harvard-cite-them-right">Harvard</option><option value="bibtex">BibTeX (für LaTeX)</option><option value="ris">RIS (für EndNote, Citavi)</option></select></label></div>
+  <div class="btns" style="justify-content:flex-start"><button id="bGo" type="button" class="primary">Liste erstellen</button></div>
+  <div id="bOut" class="bibout"></div>
+  <div class="btns"><button id="bNo" type="button">Schließen</button><button id="bCopy" type="button" disabled>Kopieren (für Word)</button><button id="bSave" type="button" disabled>Als Datei speichern</button></div></div></div>
 <div class="ov" id="aiOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="aiH">
   <h3 id="aiH">KI-Übersicht</h3>
   <p class="meta" id="aiSub"></p>
@@ -444,7 +490,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const daysSince = d => Math.max(0, Math.floor((Date.now() - new Date(d + 'T00:00:00').getTime()) / 864e5));
 const isoDaysAgo = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 
-const DEF = {mode: 'zotero', apiKey: '', userID: '', username: '', lib: 'user', libName: '', groups: [], email: '', myName: '', oaKey: '', aiKey: '', aiModel: 'claude-sonnet-5-5', tagRead: '✅ gelesen', tagReq: '📨 angefragt', remindDays: 14};
+const DEF = {watches: [], mode: 'zotero', apiKey: '', userID: '', username: '', lib: 'user', libName: '', groups: [], email: '', myName: '', oaKey: '', aiKey: '', aiModel: 'claude-sonnet-5-5', tagRead: '✅ gelesen', tagReq: '📨 angefragt', remindDays: 14};
 const settings = Object.assign({}, DEF, LS.get('settings', {}));
 /* Profile: mehrere Personen/Bibliotheken in einem Browser, je eigene Schlüssel */
 const PROF = LS.get('profiles', null) || {active: 'p1', list: [{id: 'p1', name: settings.mode === 'zotero' ? 'Mein Profil' : 'Demo', s: Object.assign({}, settings)}]};
@@ -537,7 +583,8 @@ async function autoAttach(it, url) {
   return false;
 }
 async function addFound(r, tgt, pdfUrl) {
-  const it = await store().createItem({itemType: 'journalArticle', title: r.title, creators: r.creators, date: r.date, year: r.year, journal: r.journal, doi: r.doi, url: r.url, abstract: r.abstract || '', collections: tgtList(tgt), tags: [], extra: r.oa ? 'Freies PDF: ' + r.oa : ''});
+  const it = await store().createItem({itemType: 'journalArticle', title: r.title, creators: r.creators, date: r.date, year: r.year, journal: r.journal, doi: r.doi, url: r.url, abstract: r.abstract || '', collections: tgtList(tgt), tags: r.addTags || (r.pt && r.pt.length ? [LVL_PRE + levelFromPT(r.pt)] : []), extra: [r.oa ? 'Freies PDF: ' + r.oa : '', r.pmid ? 'PMID: ' + r.pmid : ''].filter(Boolean).join('\n')});
+  scanSoon();
   const att = (pdfUrl || r.oa) ? await autoAttach(it, pdfUrl || r.oa) : false;
   return {it, att};
 }
@@ -721,7 +768,7 @@ const Disc = {
     return ids.map(id => r.result && r.result[id]).filter(Boolean).map(x => ({src: 'PubMed', pmid: x.uid, title: String(x.title || '').replace(/\.$/, ''),
       creators: (x.authors || []).filter(a => a.authtype !== 'CollectiveName').map(a => { const p = String(a.name).split(' '); return {creatorType: 'author', lastName: p.length > 1 ? p.slice(0, -1).join(' ') : p[0], firstName: p.length > 1 ? p[p.length - 1] : ''}; }),
       journal: x.fulljournalname || x.source || '', year: String(x.pubdate || '').slice(0, 4), date: x.pubdate || '', doi: ((x.articleids || []).find(a => a.idtype === 'doi') || {}).value || '',
-      url: 'https://pubmed.ncbi.nlm.nih.gov/' + x.uid + '/', abstract: null, oa: null}));
+      url: 'https://pubmed.ncbi.nlm.nih.gov/' + x.uid + '/', abstract: null, oa: null, pt: x.pubtype || []}));
   },
   async pubmedAbstract(pmid) {
     let r; try { r = await fetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&rettype=abstract&retmode=xml&id=' + pmid + this.pmTool()); } catch (e) { throw new Error(NET_ERR); }
@@ -1006,6 +1053,7 @@ const viewFilter = {unread: i => !isRead(i), read: isRead, missing: i => !hasPdf
 function viewItems() {
   let arr = ui.view === 'coll' ? S.items.filter(i => inColl(i, ui.coll)) : S.items.filter(viewFilter[ui.view]);
   if (ui.view === 'coll' || ui.view === 'all') { if (ui.filt === 'unread') arr = arr.filter(i => !isRead(i)); else if (ui.filt === 'read') arr = arr.filter(isRead); }
+  if (ui.lvl) arr = arr.filter(i => ui.lvl === '-' ? !lvlOf(i) : lvlOf(i) === ui.lvl);
   if (ui.q) { const q = ui.q.toLowerCase(); arr = arr.filter(i => (i.title + ' ' + authorList(i).join(' ') + ' ' + i.journal + ' ' + i.year + ' ' + i.tags.join(' ') + ' ' + notesOf(i).map(n => strip(n.html)).join(' ')).toLowerCase().includes(q)); }
   const by = {added: (a, b) => String(b.dateAdded).localeCompare(String(a.dateAdded)), year: (a, b) => (b.year || '0').localeCompare(a.year || '0'), title: (a, b) => a.title.localeCompare(b.title, 'de'), req: (a, b) => reqDate(a).localeCompare(reqDate(b))};
   return arr.slice().sort(ui.view === 'req' ? by.req : by[ui.sort]);
@@ -1018,7 +1066,7 @@ function treeHTML(parent, depth) {
     return `<li><div class="node${ui.view === 'coll' && ui.coll === c.key ? ' on' : ''}" draggable="true" data-coll="${esc(c.key)}" style="--d:${depth}" title="${esc(c.name)}">
       <button class="car" data-tog="${esc(c.key)}" ${has ? '' : 'disabled tabindex="-1"'} aria-label="${open ? 'Zuklappen' : 'Aufklappen'}">${has ? (open ? '▾' : '▸') : ''}</button>
       <span class="nm" data-pick="${esc(c.key)}">${esc(c.name)}</span>
-      <span class="cnt">${n || ''}${u ? ` · <b>${u}</b>` : ''}</span>
+      ${(() => { const w = watchOf(c.key); return w ? `<span class="wb${w.ids && w.ids.length ? ' new' : ''}" title="${w.ids && w.ids.length ? w.ids.length + ' neue Studien (Literatur-Wächter)' : 'Literatur-Wächter aktiv'}">🔔${w.ids && w.ids.length ? w.ids.length : ''}</span>` : ''; })()}<span class="cnt">${n || ''}${u ? ` · <b>${u}</b>` : ''}</span>
       <span class="acts"><button data-addsub="${esc(c.key)}" title="Unterordner anlegen" aria-label="Unterordner anlegen">+</button><button data-ren="${esc(c.key)}" title="Umbenennen" aria-label="Umbenennen">✎</button><button data-del="${esc(c.key)}" title="Löschen" aria-label="Löschen">×</button></span>
     </div>${has && open ? `<ul>${treeHTML(c.key, depth + 1)}</ul>` : ''}</li>`;
   }).join('');
@@ -1037,22 +1085,24 @@ function renderSide() {
 }
 function rowHTML(i) {
   const r = isRead(i), pdf = hasPdf(i), q = isReq(i), d = q ? daysSince(reqDate(i) || today()) : 0, nn = notesOf(i).length;
-  return `<article class="row${ui.sel === i.key ? ' on' : ''}${r ? ' read' : ''}" draggable="true" data-item="${esc(i.key)}" tabindex="0">
+  return `<article class="row${ui.sel === i.key ? ' on' : ''}${r ? ' read' : ''}${isRetracted(i) ? ' retr' : ''}" draggable="true" data-item="${esc(i.key)}" tabindex="0">
     <button class="chk${r ? ' on' : ''}" data-rtog="${esc(i.key)}" title="${r ? 'Als ungelesen markieren' : 'Als gelesen bestätigen'}" aria-label="${r ? 'Als ungelesen markieren' : 'Als gelesen bestätigen'}"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div><h3>${esc(i.title)}</h3><p class="meta">${esc([authorsShort(i), i.year, i.journal].filter(Boolean).join(' · '))}</p>
-    <p class="chips">${pdf ? '' : '<span class="chip miss">PDF fehlt</span>'}${q ? `<span class="chip req${d >= settings.remindDays ? ' late' : ''}">angefragt · vor ${d} ${d === 1 ? 'Tag' : 'Tagen'}</span>` : ''}${nn ? `<span class="chip">${nn} ${nn === 1 ? 'Notiz' : 'Notizen'}</span>` : ''}</p></div></article>`;
+    <p class="chips">${isRetracted(i) ? '<span class="chip over">⚠ zurückgezogen</span>' : ''}${lvlChip(lvlOf(i))}${qualTags(i).map(q => `<span class="chip ql">${esc(q)}</span>`).join('')}${pdf ? '' : '<span class="chip miss">PDF fehlt</span>'}${q ? `<span class="chip req${d >= settings.remindDays ? ' late' : ''}">angefragt · vor ${d} ${d === 1 ? 'Tag' : 'Tagen'}</span>` : ''}${nn ? `<span class="chip">${nn} ${nn === 1 ? 'Notiz' : 'Notizen'}</span>` : ''}</p></div></article>`;
 }
 function renderList() {
   if (ui.tab === 'todo') { $('#list').innerHTML = todoListHTML(); return; }
   if (ui.tab === 'disc') { $('#list').innerHTML = discHTML(); if (ui.disc.map && !ui.disc.loading) drawMap(); return; }
+  if (ui.table && ui.view === 'coll') { $('#list').innerHTML = tableHTML(); return; }
   const arr = viewItems();
   const title = ui.view === 'coll' ? (collByKey(ui.coll) || {}).name || 'Ordner' : VIEWS.find(v => v[0] === ui.view)[1];
   const sub = ui.view === 'coll' ? collPath(ui.coll) : {unread: 'Alles, was du noch nicht als gelesen bestätigt hast', read: 'Von dir bestätigt', missing: 'Einträge ohne Volltext – hier PDFs nachreichen', req: 'Beim Autor angefragt, PDF noch nicht da', all: 'Deine ganze Bibliothek'}[ui.view];
   $('#list').innerHTML = `<div class="lh"><h1>${esc(title)}</h1><p class="sub">${esc(sub)} · ${arr.length} ${arr.length === 1 ? 'Eintrag' : 'Einträge'}</p>
     <div class="lrow"><input type="search" id="q" placeholder="In Titel, Autoren und Notizen suchen" value="${esc(ui.q)}" aria-label="Suchen">
     ${ui.view === 'coll' || ui.view === 'all' ? `<div class="seg">${[['all', 'Alle'], ['unread', 'Ungelesen'], ['read', 'Gelesen']].map(([k, l]) => `<button data-filt="${k}" class="${ui.filt === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
-    ${ui.view === 'req' ? '' : `<select id="sort" aria-label="Sortierung">${[['added', 'Zuletzt hinzugefügt'], ['year', 'Jahr'], ['title', 'Titel']].map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</div>
-    ${ui.view === 'coll' ? `<div class="tools"><button class="sm" data-recs>Neues für diesen Ordner</button><button class="sm" data-map>Zitations-Karte</button><button class="sm" data-aiov>KI-Übersicht</button></div>` : ''}</div>
+    ${ui.view === 'req' ? '' : `<select id="sort" aria-label="Sortierung">${[['added', 'Zuletzt hinzugefügt'], ['year', 'Jahr'], ['title', 'Titel']].map(([k, l]) => `<option value="${k}" ${ui.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}
+    <select id="lvlF" aria-label="Nach Evidenzstufe filtern"><option value="">Alle Evidenzstufen</option>${LEVELS.map(l => `<option value="${esc(l[0])}" ${ui.lvl === l[0] ? 'selected' : ''}>${esc(l[1])}</option>`).join('')}<option value="-" ${ui.lvl === '-' ? 'selected' : ''}>Ohne Einstufung</option></select></div>
+    ${ui.view === 'coll' ? (() => { const w = watchOf(ui.coll); return `<div class="tools">${w ? `<button class="sm${w.ids && w.ids.length ? ' primary' : ''}" data-watch title="Neue Studien aus der gespeicherten PubMed-Suche">🔔 ${w.ids && w.ids.length ? w.ids.length + ' neue Studien' : 'Wächter: nichts Neues'}</button><button class="sm ghost" data-watchedit title="Wächter-Suche bearbeiten" aria-label="Wächter-Suche bearbeiten">✎</button>` : '<button class="sm" data-watchedit>🔔 Wächter einrichten</button>'}<button class="sm" data-etable>📊 Evidenztabelle</button><button class="sm" data-recs>Neues für diesen Ordner</button><button class="sm" data-map>Zitations-Karte</button><button class="sm" data-aiov>KI-Übersicht</button><button class="sm" data-bib>Literaturliste</button></div>`; })() : ui.view === 'all' ? '<div class="tools"><button class="sm" data-dups>Duplikate finden</button><button class="sm" data-bib>Literaturliste</button></div>' : ''}</div>
     ${ui.view === 'missing' && settings.mode === 'zotero' ? '<p class="demo" style="color:var(--acc);background:var(--accs)">Tipp: In der Zotero-App alle Einträge markieren (Strg+A), Rechtsklick → „Volltext finden“. Die App lädt alle frei verfügbaren PDFs auf einmal – ohne Browser-Sperre. Danach hier auf ↻ klicken.</p>' : ''}
     <div class="rows">${arr.map(rowHTML).join('') || `<p class="empty">${!S.items.length ? 'Noch keine Papers – speichere welche mit der Zotero-Browser-Erweiterung oder über „Entdecken“.' : ui.view === 'unread' ? 'Alles gelesen – stark.' : 'Hier ist noch nichts.'}</p>`}</div>`;
 }
@@ -1132,6 +1182,7 @@ function renderDetail() {
   if (ui.tab === 'disc') { el.innerHTML = ''; return; }
   if (ui.tab === 'todo') { el.innerHTML = todoDetailHTML(); el.scrollTop = 0; return; }
   if (!i) { el.innerHTML = '<p class="empty" style="padding-top:20vh">Wähle links ein Paper aus, um PDF, Notizen und Lesestatus zu sehen.</p>'; return; }
+  checkUpdatesFor(i);
   const r = isRead(i), pdfs = pdfsOf(i), q = i.tags.includes(settings.tagReq), rd = reqDate(i), ns = notesOf(i);
   let cur = ui.newNote ? null : (ns.find(n => n.key === ui.noteKey) || ns[0] || null); ui.noteKey = cur ? cur.key : null;
   const z = settings.mode === 'zotero';
@@ -1141,7 +1192,13 @@ function renderDetail() {
     <h2>${esc(i.title)}</h2>
     <p class="auth">${esc(authorList(i).join('; ')) || '<span class="meta">Keine Autoren angegeben</span>'}</p>
     <p class="src">${esc(i.journal)}${i.doi ? ` · <a href="https://doi.org/${esc(i.doi)}" target="_blank" rel="noopener">DOI ${esc(i.doi)}</a>` : ''}${!i.doi && i.url ? ` · <a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">Quelle</a>` : ''}</p>
+    ${lvlOf(i) || qualTags(i).length ? `<p class="chips" style="margin-top:8px">${lvlChip(lvlOf(i))}${qualTags(i).map(q => `<span class="chip ql">${esc(q)}</span>`).join('')}</p>` : ''}${updBoxHTML(i)}
     <div class="status">${r ? `<button class="big isread" data-rtog="${esc(i.key)}">✓ Gelesen</button><p>Bestätigt. Klick setzt es zurück auf ungelesen.</p>` : `<button class="big primary" data-rtog="${esc(i.key)}">Als gelesen bestätigen</button><p>Steht in deiner Leseliste. Tastenkürzel: G</p>`}</div>
+    <div class="sec"><h4>Evidenz</h4>${(() => { const c = cardOf(i), qs = qualOf(i); return `
+      <div class="btns" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" data-evcard>🧾 ${c ? 'Steckbrief neu erstellen' : 'Evidenz-Steckbrief erstellen'}</button><button type="button" data-evqual>✅ Qualität bewerten (PEDro, AMSTAR 2, RoB 2)</button></div>
+      ${qs.length ? `<p class="meta" style="margin-top:8px">${qs.map(q => esc(q.result) + ' · ' + esc(q.date) + (q.by ? ' · ' + esc(q.by) : '')).join('<br>')}</p>` : ''}
+      ${c ? `<button type="button" class="linkbtn" data-cardtog>${ui.cardOpen !== false ? '▾ Steckbrief ausblenden' : '▸ Steckbrief anzeigen'}</button>${ui.cardOpen !== false ? cardHTML(c) + `<p class="meta">KI-erstellt aus ${esc(BASIS_DE[c.basis] || 'dem Dokument')} am ${esc(c.date || '')} – bitte am Original prüfen.</p>` : ''}` : ''}`; })()}
+    </div>
     <div class="sec"><h4>Ordner</h4>
       <div class="fchips">${i.collections.filter(collByKey).map(k => `<span class="fchip" title="${esc(collPath(k))}">${esc(collPath(k))}<button data-rmcoll="${esc(k)}" aria-label="Aus Ordner ${esc(collByKey(k).name)} entfernen" title="Aus diesem Ordner entfernen">×</button></span>`).join('') || '<span class="meta">Noch in keinem Ordner.</span>'}</div>
       <div class="addf"><button type="button" data-pickcolls="${esc(i.key)}">📁 Ordner wählen (mehrere möglich)</button></div>
@@ -1207,7 +1264,7 @@ async function askPaper(key, q) {
 function discHTML() {
   const d = ui.disc; if (!d.target) d.target = ui.view === 'coll' ? ui.coll : null;
   return `<div class="dwrap"><h1>Literatur entdecken</h1><p class="sub">Suche in PubMed oder OpenAlex. Treffer landen mit einem Klick im gewählten Ordner – als ungelesen.</p>
-    <form id="dform" class="dsearch"><div class="seg">${[['pubmed', 'PubMed'], ['openalex', 'OpenAlex']].map(([k, l]) => `<button type="button" data-src="${k}" class="${d.src === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <form id="dform" class="dsearch"><div class="seg">${[['pubmed', 'PubMed'], ['openalex', 'OpenAlex'], ['guide', 'Leitlinien & Cochrane']].map(([k, l]) => `<button type="button" data-src="${k}" class="${d.src === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <input id="dq" type="search" value="${esc(d.q)}" placeholder="z. B. frozen shoulder exercise therapy" aria-label="Suchbegriff"><button class="primary" type="submit">Suchen</button></form>
     <form id="aiform" class="aiq"><input id="aiQ" type="text" value="${esc(d.aiQ || '')}" placeholder="Oder klinische Frage auf Deutsch, z. B. Was hilft in der schmerzhaften Phase der Frozen Shoulder?" aria-label="Klinische Frage"><button type="submit">KI: Suche formulieren</button></form>
     <div class="ex">${EX.map(e => `<button class="chip btn" data-ex="${esc(e)}">${esc(e)}</button>`).join('')}</div>
@@ -1246,7 +1303,7 @@ function resHTML(r, ix) {
     ${r.showAbs ? `<p class="abs">${esc(r.abstract == null ? 'Lädt …' : (r.abstract || 'Kein Abstract verfügbar.'))}</p>` : ''}</article>`;
 }
 function renderAll() {
-  $('#app').classList.toggle('wide', ui.tab === 'disc');
+  $('#app').classList.toggle('wide', ui.tab === 'disc' || (ui.tab === 'lib' && !!ui.table && ui.view === 'coll'));
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   $('#modeLbl').innerHTML = isConn(settings) ? 'Zotero · <b>' + esc(libName(settings.lib || 'user')) + '</b>' : '<b>Nicht angemeldet</b>';
   renderProfSel();
@@ -1469,9 +1526,372 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('change', e => { if (e.target && e.target.id === 'tAddLib') ui.tAddLib = e.target.value; });
 
+/* =====================================================================
+   Evidenz-Werkzeuge: Evidenzstufe, Rückzugs-Check, Steckbrief, Qualität,
+   Literatur-Wächter, Evidenztabelle, Duplikate, Literaturliste
+   ===================================================================== */
+const LVL_PRE = 'Evidenz: ', RETR_TAG = '⚠ Zurückgezogen', QUAL_PRE = 'Qualität: ';
+const LEVELS = [['Leitlinie', 'Leitlinie', 'l0'], ['SR/MA', 'Syst. Review / Meta-Analyse', 'l1'], ['RCT', 'RCT', 'l2'], ['Kontrollierte Studie', 'Kontrollierte Studie', 'l3'], ['Beobachtungsstudie', 'Beobachtungsstudie', 'l4'], ['Fallbericht', 'Fallbericht', 'l5'], ['Review', 'Narrativer Review', 'l6'], ['Meinung', 'Editorial / Meinung', 'l6'], ['Sonstige', 'Sonstige', 'l7']];
+const lvlOf = i => { const t = i.tags.find(x => x.startsWith(LVL_PRE)); return t ? t.slice(LVL_PRE.length) : ''; };
+const lvlRank = k => { const n = LEVELS.findIndex(l => l[0] === k); return n < 0 ? 99 : n; };
+const lvlChip = k => { const l = LEVELS.find(x => x[0] === k); return l ? `<span class="chip lv ${l[2]}" title="Evidenzstufe laut Studientyp">${esc(l[0])}</span>` : ''; };
+const qualTags = i => i.tags.filter(t => t.startsWith(QUAL_PRE)).map(t => t.slice(QUAL_PRE.length));
+const isRetracted = i => i.tags.includes(RETR_TAG);
+const pmidOf = i => (String(i.extra || '').match(/PMID:\s*(\d+)/) || [])[1] || '';
+const pause = ms => new Promise(r => setTimeout(r, ms));
+function levelFromPT(pts) {
+  const p = (pts || []).map(x => String(x).toLowerCase()), has = (...a) => a.some(x => p.includes(x));
+  if (has('practice guideline', 'guideline', 'consensus development conference', 'consensus development conference, nih')) return 'Leitlinie';
+  if (has('meta-analysis', 'systematic review', 'network meta-analysis')) return 'SR/MA';
+  if (has('randomized controlled trial', 'pragmatic clinical trial', 'equivalence trial')) return 'RCT';
+  if (has('controlled clinical trial', 'clinical trial', 'clinical trial, phase ii', 'clinical trial, phase iii', 'clinical trial, phase iv')) return 'Kontrollierte Studie';
+  if (has('observational study', 'comparative study', 'evaluation study', 'validation study', 'multicenter study', 'twin study')) return 'Beobachtungsstudie';
+  if (has('case reports')) return 'Fallbericht';
+  if (has('review', 'scoping review')) return 'Review';
+  if (has('editorial', 'comment', 'letter', 'news')) return 'Meinung';
+  return 'Sonstige';
+}
+const markerOf = (html, name) => { const d = new DOMParser().parseFromString(html || '', 'text/html'); for (const p of d.querySelectorAll('p')) { const m = p.textContent.match(new RegExp('^\\s*' + name + '\\s+(\\{[\\s\\S]*\\})\\s*$')); if (m) { try { return JSON.parse(m[1]); } catch (e) {} } } return null; };
+const cardOf = i => { for (const n of notesOf(i)) { const c = markerOf(n.html, 'ebp-card'); if (c) return c; } return null; };
+const qualOf = i => notesOf(i).map(n => markerOf(n.html, 'ebp-qual')).filter(Boolean);
+function dl(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: type || 'text/plain;charset=utf-8'})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function parseJSONReply(j) { const t = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join(''); const m = t.match(/\{[\s\S]*\}/); try { return JSON.parse(m ? m[0] : t); } catch (e) { throw new Error('Die KI-Antwort war nicht lesbar – bitte nochmal versuchen.'); } }
+
+/* ---------- Evidenzstufe (PubMed) + Rückzugs-Check (OpenAlex), schreibt Tags in Zotero ---------- */
+const scanKey = () => 'scan.' + settings.userID + '.' + (settings.lib || 'user');
+async function writeTags(upd) {
+  const arr = [...upd.entries()];
+  for (let k = 0; k < arr.length; k += 50) {
+    const ch = arr.slice(k, k + 50).map(([key, tags]) => [S.items.find(i => i.key === key), tags]).filter(x => x[0]);
+    const res = await Z.req('POST', '/items', {body: ch.map(([it, tags]) => ({key: it.key, version: it.version, tags: tags.map(t => ({tag: t}))}))});
+    ch.forEach(([it, tags], ix) => { const ok = res && res.successful && res.successful[String(ix)], un = res && res.unchanged && res.unchanged[String(ix)] !== undefined; if (ok || un) { it.tags = tags; if (ok && ok.version) it.version = ok.version; } });
+  }
+}
+async function scanEvidence(force) {
+  if (!isConn(settings) || scanEvidence.busy) return;
+  const meta = LS.get(scanKey(), {t: 0, none: []}); if (force) meta.none = [];
+  const pending = S.items.filter(i => !lvlOf(i) && !meta.none.includes(i.key) && (i.doi || pmidOf(i)));
+  if (!force && !pending.length && Date.now() - meta.t < 20 * 3600e3) return;
+  scanEvidence.busy = true; const upd = new Map(), lib = settings.lib;
+  try {
+    for (let k = 0; k < pending.length; k += 40) {
+      const ch = pending.slice(k, k + 40); let ids = ch.map(pmidOf).filter(Boolean);
+      const dq = ch.filter(i => !pmidOf(i) && i.doi).map(i => '"' + i.doi.replace(/"/g, '') + '"[doi]');
+      try {
+        if (dq.length) { const s = await getJSON('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=200&term=' + encodeURIComponent(dq.join(' OR ')) + Disc.pmTool()); ids = ids.concat((s.esearchresult || {}).idlist || []); await pause(350); }
+        const byPm = {}, byDoi = {};
+        if (ids.length) { const r = await getJSON('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=' + ids.join(',') + Disc.pmTool()); ((r.result || {}).uids || []).forEach(u => { const x = r.result[u], lv = levelFromPT(x.pubtype), d = ((x.articleids || []).find(a => a.idtype === 'doi') || {}).value; byPm[u] = lv; if (d) byDoi[d.toLowerCase()] = lv; }); await pause(350); }
+        ch.forEach(i => { const lv = byPm[pmidOf(i)] || (i.doi && byDoi[i.doi.toLowerCase()]); if (lv) upd.set(i.key, i.tags.filter(t => !t.startsWith(LVL_PRE)).concat(LVL_PRE + lv)); else meta.none.push(i.key); });
+      } catch (e) { if (e.message === NET_ERR) break; }
+    }
+    const withDoi = S.items.filter(i => i.doi && /^10\./.test(i.doi));
+    for (let k = 0; k < withDoi.length; k += 50) {
+      const ch = withDoi.slice(k, k + 50);
+      try {
+        const r = await getJSON('https://api.openalex.org/works?per_page=50&select=doi,is_retracted&filter=doi:' + ch.map(i => encodeURIComponent(i.doi.toLowerCase())).join('|') + Disc.oaQ());
+        const ret = new Set((r.results || []).filter(w => w.is_retracted).map(w => String(w.doi).replace(/^https?:\/\/doi\.org\//i, '').toLowerCase()));
+        ch.forEach(i => { const cur = upd.get(i.key) || i.tags, is = ret.has(i.doi.toLowerCase()); if (is && !cur.includes(RETR_TAG)) upd.set(i.key, cur.concat(RETR_TAG)); });
+      } catch (e) {}
+    }
+    if (upd.size && settings.lib === lib) await writeTags(upd);
+    meta.t = Date.now(); LS.set(scanKey(), meta);
+  } catch (e) { console.warn('Evidenz-Prüfung', e); }
+  scanEvidence.busy = false;
+  if (upd.size) { renderSide(); renderList(); if (ui.sel && upd.has(ui.sel)) renderDetail(); const r = [...upd.values()].filter(t => t.includes(RETR_TAG)).length; if (r) toast('⚠ ' + r + (r === 1 ? ' Paper wurde' : ' Papers wurden') + ' zurückgezogen – siehe rote Markierung.', true); }
+}
+let scanT = null; const scanSoon = () => { clearTimeout(scanT); scanT = setTimeout(() => scanEvidence(), 5000); };
+/* Korrekturen und Rückzüge zu einem Paper direkt bei Crossref */
+const updCache = {};
+async function crossrefUpdates(doi) {
+  const k = doi.toLowerCase(); if (updCache[k]) return updCache[k];
+  const j = await getJSON('https://api.crossref.org/works?rows=10&filter=updates:' + encodeURIComponent(doi));
+  const out = []; ((j.message || {}).items || []).forEach(w => (w['update-to'] || []).forEach(u => { if (String(u.DOI).toLowerCase() === k) out.push({type: u.type || 'update', doi: w.DOI, date: (((u.updated || {})['date-parts'] || [[]])[0] || []).join('-')}); }));
+  return (updCache[k] = out);
+}
+const UPD_DE = {retraction: 'Rückzug', correction: 'Korrektur', erratum: 'Erratum', 'expression_of_concern': 'Bedenken der Herausgeber', withdrawal: 'Zurückgezogen', addendum: 'Nachtrag', clarification: 'Klarstellung', 'partial_retraction': 'Teil-Rückzug'};
+function updBoxHTML(i) {
+  const u = i.doi && updCache[i.doi.toLowerCase()];
+  const serious = (u || []).filter(x => /retract|withdraw|concern/.test(x.type)), minor = (u || []).filter(x => !/retract|withdraw|concern/.test(x.type));
+  let h = '';
+  if (isRetracted(i) || serious.length) h += `<div class="warnbox bad">⚠ <b>Dieses Paper wurde zurückgezogen${serious.some(x => /concern/.test(x.type)) && !isRetracted(i) ? ' oder steht unter Vorbehalt' : ''}.</b> Ergebnisse nicht mehr als Evidenz verwenden.${serious.map(x => ` <a href="https://doi.org/${esc(x.doi)}" target="_blank" rel="noopener">${esc(UPD_DE[x.type] || x.type)}${x.date ? ' (' + esc(x.date) + ')' : ''}</a>`).join(' ·')}</div>`;
+  if (minor.length) h += `<div class="warnbox">ℹ Zu diesem Paper gibt es ${minor.length === 1 ? 'eine Aktualisierung' : minor.length + ' Aktualisierungen'}:${minor.map(x => ` <a href="https://doi.org/${esc(x.doi)}" target="_blank" rel="noopener">${esc(UPD_DE[x.type] || x.type)}${x.date ? ' (' + esc(x.date) + ')' : ''}</a>`).join(' ·')}</div>`;
+  return h;
+}
+function checkUpdatesFor(i) { if (!i.doi || updCache[i.doi.toLowerCase()]) return; crossrefUpdates(i.doi).then(u => { if (u.length && ui.sel === i.key) renderDetail(); }).catch(() => { updCache[i.doi.toLowerCase()] = []; }); }
+
+/* ---------- Evidenz-Steckbrief (KI) ---------- */
+const CARD_FIELDS = [['design', 'Studiendesign'], ['n', 'Teilnehmende'], ['population', 'Population'], ['intervention', 'Intervention'], ['comparison', 'Vergleich'], ['outcomes', 'Outcomes'], ['followup', 'Follow-up'], ['results', 'Ergebnisse'], ['effect', 'Effektgrößen'], ['practice', 'Kernaussage für die Praxis'], ['limitations', 'Limitationen']];
+const BASIS_DE = {pdf: 'dem PDF', ztext: 'dem Zotero-Volltext', epmc: 'dem Europe-PMC-Volltext', abstract: 'nur dem Abstract'};
+async function makeCard(i) {
+  const src = await AI.source(i);
+  const prompt = `Erstelle einen Evidenz-Steckbrief zu dieser Studie für Physiotherapeut:innen, auf Deutsch, sachlich und knapp. Antworte NUR mit JSON ohne Erklärung in genau dieser Form:
+{"design":"","level":"","n":"","population":"","intervention":"","comparison":"","outcomes":"","followup":"","results":"","effect":"","practice":"","limitations":""}
+design: Studiendesign (z. B. RCT, systematischer Review mit Meta-Analyse, prospektive Kohortenstudie). level: genau einer von ${LEVELS.map(l => l[0]).join(', ')}. n: Anzahl Teilnehmende (bei Reviews: Anzahl Studien und Teilnehmende). population: wer (Diagnose, Alter, Setting). intervention / comparison: was genau, Dosierung und Dauer. outcomes: primäre und wichtige sekundäre Endpunkte mit Messinstrument. followup: Zeitpunkte. results: wichtigste Ergebnisse mit Zahlen, Gruppenunterschieden, Konfidenzintervallen bzw. p-Werten – exakt wie im Dokument. effect: Effektgrößen (SMD, MD, OR, NNT …) falls angegeben, sonst "nicht angegeben". practice: 1–2 Sätze, was das für die physiotherapeutische Praxis bedeutet. limitations: die 2–4 wichtigsten Schwächen.
+Nur Angaben aus dem Dokument verwenden, nichts erfinden. Fehlt etwas: "nicht angegeben".${src.kind === 'abstract' ? ' Es liegt nur das Abstract vor.' : ''}`;
+  const j = await AI.raw({max_tokens: 2500, messages: [{role: 'user', content: [src.block, {type: 'text', text: prompt}]}]});
+  const c = parseJSONReply(j); c.basis = src.kind; c.date = today(); return c;
+}
+function cardHTML(c) { return `<table class="ctab"><tbody>${CARD_FIELDS.map(([k, l]) => c[k] ? `<tr><th>${esc(l)}</th><td>${esc(c[k])}</td></tr>` : '').join('')}</tbody></table>`; }
+function cardNoteHTML(c) {
+  return `<h2>Evidenz-Steckbrief</h2><p><em>KI-erstellt (Claude, aus ${esc(BASIS_DE[c.basis] || 'dem Dokument')}) am ${esc(c.date)} – bitte am Original prüfen.</em></p>${CARD_FIELDS.map(([k, l]) => c[k] ? `<p><strong>${esc(l)}:</strong> ${esc(c[k])}</p>` : '').join('')}<p>ebp-card ${esc(JSON.stringify(c))}</p>`;
+}
+async function createCard(i) {
+  const c = await makeCard(i);
+  const old = notesOf(i).find(n => markerOf(n.html, 'ebp-card'));
+  if (old) { await store().updateNote(old, cardNoteHTML(c)); old.html = cardNoteHTML(c); } else await store().createNote(i.key, cardNoteHTML(c));
+  if (!lvlOf(i) && LEVELS.some(l => l[0] === c.level)) await store().updateItem(i, x => ({tags: x.tags.filter(t => !t.startsWith(LVL_PRE)).concat(LVL_PRE + c.level)}));
+  return c;
+}
+
+/* ---------- Qualitätsbewertung: PEDro, AMSTAR 2, RoB 2 ---------- */
+const SCALES = {
+  pedro: {name: 'PEDro-Skala', hint: 'für RCTs und kontrollierte Studien', opts: [['ja', 'Ja'], ['nein', 'Nein']], items: [
+    ['p1', 'Ein- und Ausschlusskriterien wurden spezifiziert (zählt nicht zur Punktzahl)'], ['p2', 'Zufällige Zuordnung zu den Gruppen'], ['p3', 'Verdeckte Zuordnung (concealed allocation)'],
+    ['p4', 'Gruppen zu Beginn bei den wichtigsten Prognose-Indikatoren vergleichbar'], ['p5', 'Alle Teilnehmenden geblindet'], ['p6', 'Alle Therapeut:innen geblindet'],
+    ['p7', 'Alle Untersuchenden, die ein zentrales Outcome maßen, geblindet'], ['p8', 'Zentrales Outcome bei über 85 % der ursprünglich Zugeordneten gemessen'],
+    ['p9', 'Alle erhielten die zugeordnete Behandlung, oder Intention-to-treat-Analyse'], ['p10', 'Statistische Gruppenvergleiche für mindestens ein zentrales Outcome'], ['p11', 'Punkt- und Streuungsmaße für mindestens ein zentrales Outcome']],
+    rule: 'Ein Kriterium gilt nur als erfüllt ("ja"), wenn es im Dokument klar berichtet ist – sonst "nein" (PEDro-Regeln).',
+    score(a) { const s = this.items.slice(1).filter(([id]) => a[id] === 'ja').length; return {label: 'PEDro ' + s + '/10', tag: 'PEDro ' + s + '/10', pre: 'PEDro '}; }},
+  amstar: {name: 'AMSTAR 2', hint: 'für systematische Reviews', opts: [['ja', 'Ja'], ['teilweise', 'Teilweise ja'], ['nein', 'Nein'], ['na', 'Nicht zutreffend']], items: [
+    ['a1', 'Fragestellung und Einschlusskriterien enthalten die PICO-Komponenten'], ['a2', 'Protokoll vorab festgelegt, Abweichungen begründet', 1], ['a3', 'Auswahl der eingeschlossenen Studiendesigns begründet'],
+    ['a4', 'Umfassende Literatursuche', 1], ['a5', 'Studienauswahl unabhängig durch zwei Personen'], ['a6', 'Datenextraktion unabhängig durch zwei Personen'], ['a7', 'Liste ausgeschlossener Studien mit Begründung', 1],
+    ['a8', 'Eingeschlossene Studien ausreichend detailliert beschrieben'], ['a9', 'Angemessene Bewertung des Verzerrungsrisikos der Einzelstudien', 1], ['a10', 'Finanzierungsquellen der Einzelstudien berichtet'],
+    ['a11', 'Angemessene statistische Methoden der Meta-Analyse', 1], ['a12', 'Einfluss des Verzerrungsrisikos auf die Meta-Analyse untersucht'], ['a13', 'Verzerrungsrisiko bei der Interpretation berücksichtigt', 1],
+    ['a14', 'Heterogenität erklärt und diskutiert'], ['a15', 'Publikationsbias untersucht und diskutiert', 1], ['a16', 'Interessenkonflikte und Finanzierung des Reviews angegeben']],
+    rule: '"na" nur bei Punkten zur Meta-Analyse (11, 12, 15), wenn keine Meta-Analyse gerechnet wurde.',
+    score(a) { const crit = this.items.filter(x => x[2] && a[x[0]] === 'nein').length, non = this.items.filter(x => !x[2] && a[x[0]] === 'nein').length; const r = crit > 1 ? 'kritisch niedrig' : crit === 1 ? 'niedrig' : non > 1 ? 'mäßig' : 'hoch'; return {label: 'AMSTAR 2: Vertrauen ' + r, tag: 'AMSTAR 2 ' + r, pre: 'AMSTAR 2 '}; }},
+  rob2: {name: 'RoB 2', hint: 'Verzerrungsrisiko randomisierter Studien', opts: [['niedrig', 'Niedrig'], ['bedenken', 'Einige Bedenken'], ['hoch', 'Hoch']], items: [
+    ['r1', 'Randomisierungsprozess'], ['r2', 'Abweichungen von der geplanten Intervention'], ['r3', 'Fehlende Outcome-Daten'], ['r4', 'Messung des Outcomes'], ['r5', 'Auswahl der berichteten Ergebnisse']],
+    rule: 'Bewerte jede Domäne nach den Cochrane-RoB-2-Kriterien.',
+    score(a) { const r = this.items.some(([id]) => a[id] === 'hoch') ? 'hoch' : this.items.some(([id]) => a[id] === 'bedenken') ? 'einige Bedenken' : 'niedrig'; return {label: 'RoB 2: ' + {hoch: 'hohes Risiko', niedrig: 'niedriges Risiko', 'einige Bedenken': 'einige Bedenken'}[r], tag: 'RoB 2 ' + r, pre: 'RoB 2 '}; }}
+};
+let qState = null;
+function defaultScale(i) { const l = lvlOf(i) || (cardOf(i) || {}).level; return l === 'SR/MA' ? 'amstar' : 'pedro'; }
+function openQual(i) { qState = {key: i.key, scale: defaultScale(i), sug: {}, ans: {}, loading: false, err: ''}; $('#qOv').classList.add('show'); renderQual(); suggestQual(); }
+async function suggestQual() {
+  const st = qState, i = S.items.find(x => x.key === st.key), sc = SCALES[st.scale]; if (!i) return;
+  st.loading = true; st.err = ''; renderQual();
+  try {
+    const src = await AI.source(i);
+    const prompt = `Bewerte diese Studie mit der Skala ${sc.name}. ${sc.rule}
+Punkte:\n${sc.items.map(([id, t]) => id + ': ' + t).join('\n')}
+Erlaubte Antworten: ${sc.opts.map(o => '"' + o[0] + '"').join(', ')}.
+Antworte NUR mit JSON: {"items":{"${sc.items[0][0]}":{"a":"…","why":"kurze Begründung auf Deutsch","quote":"kurzes wörtliches Zitat aus dem Dokument oder leer"}, …}} für alle Punkte. Stütze dich nur auf das Dokument.${src.kind === 'abstract' ? ' Es liegt nur das Abstract vor – sei bei fehlenden Angaben entsprechend vorsichtig und sag das in der Begründung.' : ''}`;
+    const j = await AI.raw({max_tokens: 3000, messages: [{role: 'user', content: [src.block, {type: 'text', text: prompt}]}]});
+    if (qState !== st) return;
+    const r = parseJSONReply(j).items || {}; st.basis = src.kind;
+    sc.items.forEach(([id]) => { const x = r[id] || {}; const a = sc.opts.some(o => o[0] === x.a) ? x.a : sc.opts[sc.opts.length - 1][0] === 'na' ? 'nein' : sc.opts[1][0]; st.sug[id] = {a, why: x.why || '', quote: x.quote || ''}; st.ans[id] = a; });
+  } catch (e) { if (qState === st) st.err = e.message; }
+  if (qState === st) { st.loading = false; renderQual(); }
+}
+function renderQual() {
+  const st = qState; if (!st) return; const sc = SCALES[st.scale], i = S.items.find(x => x.key === st.key);
+  $('#qH').textContent = 'Qualität bewerten: ' + (i ? (i.title.length > 60 ? i.title.slice(0, 60) + '…' : i.title) : '');
+  const res = Object.keys(st.ans).length === sc.items.length ? sc.score(st.ans) : null;
+  $('#qBody').innerHTML = `<div class="lrow" style="margin-bottom:8px"><div class="seg">${Object.entries(SCALES).map(([k, s]) => `<button type="button" data-qscale="${k}" class="${st.scale === k ? 'on' : ''}" title="${esc(s.hint)}">${esc(s.name)}</button>`).join('')}</div><span class="meta">${esc(sc.hint)}</span></div>
+    ${st.loading ? '<p class="meta">Claude liest das Paper und schlägt eine Bewertung vor … (etwa 30 Sekunden)</p>' : st.err ? `<p class="bad-t">${esc(st.err)}</p>` : ''}
+    ${!st.loading && !st.err ? `<p class="meta">KI-Vorschlag${st.basis ? ' aus ' + esc(BASIS_DE[st.basis] || 'dem Dokument') : ''} – prüfe jeden Punkt und korrigiere bei Bedarf. Gespeichert wird deine Bewertung.</p>
+    <ol class="qlist">${sc.items.map(([id, t, crit]) => { const s = st.sug[id] || {}; return `<li><div class="qrow"><span class="qt">${esc(t)}${crit ? ' <span class="chip req" title="Kritische Domäne">kritisch</span>' : ''}</span><div class="seg qseg">${sc.opts.map(([v, l]) => `<button type="button" data-qset="${id}|${v}" class="${st.ans[id] === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div></div>${s.why ? `<p class="qwhy">${esc(s.why)}${s.quote ? ` <q>${esc(s.quote)}</q>` : ''}</p>` : ''}</li>`; }).join('')}</ol>
+    ${res ? `<p class="qres">Ergebnis: <b>${esc(res.label)}</b></p>` : ''}` : ''}`;
+  $('#qSave').disabled = !res || st.loading;
+}
+async function saveQual() {
+  const st = qState, sc = SCALES[st.scale], i = S.items.find(x => x.key === st.key); if (!i) return;
+  const res = sc.score(st.ans), data = {scale: st.scale, name: sc.name, result: res.label, ans: st.ans, date: today(), by: settings.myName || settings.username || ''};
+  const html = `<h2>Qualitätsbewertung: ${esc(sc.name)}</h2><p><strong>${esc(res.label)}</strong> · bewertet am ${esc(data.date)}${data.by ? ' von ' + esc(data.by) : ''} (KI-Vorschlag geprüft)</p><ol>${sc.items.map(([id, t]) => `<li>${esc(t)}: <strong>${esc((sc.opts.find(o => o[0] === st.ans[id]) || [])[1] || '')}</strong>${st.sug[id] && st.sug[id].why ? ' – ' + esc(st.sug[id].why) : ''}</li>`).join('')}</ol><p>ebp-qual ${esc(JSON.stringify(data))}</p>`;
+  $('#qOv').classList.remove('show'); qState = null;
+  run(async () => {
+    const old = notesOf(i).find(n => { const q = markerOf(n.html, 'ebp-qual'); return q && q.scale === data.scale; });
+    if (old) { await store().updateNote(old, html); old.html = html; } else await store().createNote(i.key, html);
+    await store().updateItem(i, x => ({tags: x.tags.filter(t => !(t.startsWith(QUAL_PRE + res.pre))).concat(QUAL_PRE + res.tag)}));
+    toast('Bewertung gespeichert: ' + res.label);
+  });
+}
+$('#qBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-qscale],[data-qset]'); if (!b || !qState) return; e.stopPropagation();
+  if (b.dataset.qscale) { if (b.dataset.qscale !== qState.scale) { qState.scale = b.dataset.qscale; qState.sug = {}; qState.ans = {}; renderQual(); suggestQual(); } return; }
+  const [id, v] = b.dataset.qset.split('|'); qState.ans[id] = v; renderQual();
+});
+$('#qNo').onclick = () => { $('#qOv').classList.remove('show'); qState = null; };
+$('#qSave').onclick = saveQual;
+
+/* ---------- Literatur-Wächter: gespeicherte PubMed-Suche pro Ordner ---------- */
+const WATCH_FILTER = ' AND (randomized controlled trial[pt] OR meta-analysis[pt] OR systematic review[pt] OR guideline[pt] OR practice guideline[pt])';
+const pmDate = d => d.toISOString().slice(0, 10).replace(/-/g, '/');
+const watchesHere = () => (settings.watches || []).filter(w => w.lib === (settings.lib || 'user') && collByKey(w.coll));
+const watchOf = coll => watchesHere().find(w => w.coll === coll);
+const watchTerm = w => '(' + w.q + ')' + (w.strict ? WATCH_FILTER : '');
+async function checkWatch(w) {
+  const s = await getJSON('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=60&datetype=edat&mindate=' + w.last + '&maxdate=3000&term=' + encodeURIComponent(watchTerm(w)) + Disc.pmTool());
+  const ids = (s.esearchresult || {}).idlist || []; await pause(350);
+  const sums = ids.length ? await Disc.pmSummaries(ids) : []; w.ids = sums.filter(r => !inLib(r)).map(r => r.pmid); w.checked = Date.now();
+}
+async function checkWatches(force) {
+  const ws = watchesHere().filter(w => force || !w.checked || Date.now() - w.checked > 6 * 3600e3); if (!ws.length) return;
+  for (const w of ws) { try { await checkWatch(w); } catch (e) { if (e.message === NET_ERR) break; } await pause(350); }
+  saveSettings(); renderSide(); if (ui.view === 'coll') renderList();
+}
+let wEdit = null;
+function openWatch(coll) {
+  const w = watchOf(coll); wEdit = {coll, w};
+  $('#wH').textContent = 'Literatur-Wächter für „' + collByKey(coll).name + '“';
+  $('#wQ').value = w ? w.q : ''; $('#wStrict').checked = w ? !!w.strict : true; $('#wDel').style.display = w ? '' : 'none'; $('#wRes').textContent = '';
+  $('#wOv').classList.add('show'); if (!w && settings.aiKey) $('#wAi').click(); else $('#wQ').focus();
+}
+$('#wAi').onclick = async () => {
+  if (!wEdit) return; const b = $('#wAi'); b.disabled = true; $('#wRes').textContent = 'Claude formuliert eine PubMed-Suche …';
+  try { const q = await AI.query('Neue Studien zum Thema: ' + collPath(wEdit.coll).replace(/›/g, '–')); $('#wQ').value = q.replace(/^["'`]+|["'`]+$/g, '').trim(); $('#wRes').textContent = 'Vorschlag eingefügt – du kannst ihn anpassen.'; }
+  catch (e) { $('#wRes').textContent = e.message; }
+  b.disabled = false;
+};
+$('#wTest').onclick = async () => {
+  const q = $('#wQ').value.trim(); if (!q) return; $('#wRes').textContent = 'Zähle Treffer …';
+  try { const t = '(' + q + ')' + ($('#wStrict').checked ? WATCH_FILTER : ''); const all = await getJSON('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=0&term=' + encodeURIComponent(t) + Disc.pmTool()); await pause(350);
+    const m = await getJSON('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=0&reldate=30&datetype=edat&term=' + encodeURIComponent(t) + Disc.pmTool());
+    $('#wRes').textContent = (all.esearchresult || {}).count + ' Treffer insgesamt, davon ' + (m.esearchresult || {}).count + ' in den letzten 30 Tagen.'; }
+  catch (e) { $('#wRes').textContent = e.message; }
+};
+$('#wSave').onclick = async () => {
+  const q = $('#wQ').value.trim(); if (!q || !wEdit) { $('#wQ').focus(); return; }
+  const ws = settings.watches = settings.watches || []; let w = wEdit.w;
+  if (!w) { w = {id: 'w' + Date.now().toString(36), lib: settings.lib || 'user', coll: wEdit.coll, last: pmDate(new Date(Date.now() - 30 * 864e5)), ids: []}; ws.push(w); }
+  w.q = q; w.strict = $('#wStrict').checked; w.checked = 0; saveSettings(); $('#wOv').classList.remove('show');
+  run(async () => { await checkWatch(w); saveSettings(); toast(w.ids.length ? '🔔 ' + w.ids.length + ' neue Studien der letzten 30 Tage gefunden' : 'Wächter gespeichert – du siehst hier künftig neue Studien'); });
+};
+$('#wDel').onclick = () => { if (!wEdit || !wEdit.w) return; settings.watches = (settings.watches || []).filter(x => x !== wEdit.w); saveSettings(); $('#wOv').classList.remove('show'); renderAll(); toast('Wächter entfernt'); };
+$('#wNo').onclick = () => $('#wOv').classList.remove('show');
+function showWatch(coll) {
+  const w = watchOf(coll); if (!w) { openWatch(coll); return; }
+  const ids = (w.ids || []).slice(), since = w.last.split('/').reverse().join('.');
+  w.last = pmDate(new Date()); w.ids = []; saveSettings(); renderSide();
+  ui.disc.target = coll;
+  discSearch(async () => { const r = ids.length ? await Disc.pmSummaries(ids) : []; return r; }, ids.length ? '🔔 Neu für „' + collByKey(coll).name + '“ seit ' + since + ' – ' + ids.length + (ids.length === 1 ? ' Studie' : ' Studien') : '🔔 Keine neuen Studien für „' + collByKey(coll).name + '“ seit ' + since);
+}
+
+/* ---------- Evidenztabelle pro Ordner ---------- */
+const qualScore = i => { const q = qualTags(i).join(' '); const m = q.match(/PEDro (\d+)/); if (m) return +m[1]; if (/AMSTAR 2 hoch|RoB 2 niedrig/.test(q)) return 10; if (/mäßig|einige Bedenken/.test(q)) return 6; if (/AMSTAR 2 niedrig|RoB 2 hoch/.test(q)) return 3; if (/kritisch/.test(q)) return 1; return -1; };
+const TCOLS = [['paper', 'Paper'], ['lvl', 'Evidenz'], ['design', 'Design'], ['n', 'n'], ['intervention', 'Intervention / Vergleich'], ['results', 'Ergebnis'], ['practice', 'Für die Praxis'], ['qual', 'Qualität']];
+function tableRows() {
+  const arr = viewItems().map(i => { const c = cardOf(i) || {}; return {i, c, lvl: lvlOf(i) || c.level || '', qual: qualTags(i).join(', ')}; });
+  const k = ui.tsort || 'lvl', dir = ui.tdir || 1;
+  const val = r => k === 'paper' ? (authorsShort(r.i) + r.i.year) : k === 'lvl' ? lvlRank(r.lvl) * 10000 - (+r.i.year || 0) : k === 'qual' ? -qualScore(r.i) : k === 'n' ? -(parseInt(String(r.c.n || '').replace(/[^\d]/g, '')) || 0) : String(r.c[k] || '~');
+  return arr.sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
+}
+function tableHTML() {
+  const rows = tableRows(), miss = rows.filter(r => !cardOf(r.i)).length, cut = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
+  return `<div class="lh"><h1>Evidenztabelle: ${esc((collByKey(ui.coll) || {}).name || '')}</h1><p class="sub">${esc(collPath(ui.coll))} · ${rows.length} Papers · Spaltenkopf anklicken zum Sortieren</p>
+    <div class="tools"><button class="sm" data-tback>← Zurück zur Liste</button><button class="sm" data-tcsv>Als Tabelle speichern (Excel)</button>${miss ? `<button class="sm primary" data-tcards>${miss} fehlende ${miss === 1 ? 'Steckbrief' : 'Steckbriefe'} mit KI erstellen</button>` : ''}</div></div>
+    <div class="etab-wrap"><table class="etab"><thead><tr>${TCOLS.map(([k, l]) => `<th><button data-tsort="${k}">${esc(l)}${(ui.tsort || 'lvl') === k ? (ui.tdir === -1 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead><tbody>
+    ${rows.map(({i, c, lvl, qual}) => `<tr data-trow="${esc(i.key)}" class="${isRetracted(i) ? 'retr' : ''}"><td><b>${esc(authorsShort(i))}${i.year ? ' ' + esc(i.year) : ''}</b><br><span class="meta" title="${esc(i.title)}">${esc(cut(i.title, 80))}</span>${isRead(i) ? '' : ' <span class="chip">ungelesen</span>'}${isRetracted(i) ? ' <span class="chip over">zurückgezogen</span>' : ''}</td>
+      <td>${lvl ? lvlChip(lvl) : '<span class="meta">–</span>'}</td><td title="${esc(c.design || '')}">${esc(cut(c.design, 60)) || '<span class="meta">–</span>'}</td><td>${esc(cut(c.n, 40)) || '<span class="meta">–</span>'}</td>
+      <td title="${esc((c.intervention || '') + ' vs. ' + (c.comparison || ''))}">${c.intervention ? esc(cut(c.intervention, 90)) + (c.comparison ? '<br><span class="meta">vs. ' + esc(cut(c.comparison, 60)) + '</span>' : '') : '<span class="meta">–</span>'}</td>
+      <td title="${esc(c.results || '')}">${esc(cut(c.results, 140)) || '<span class="meta">–</span>'}</td><td title="${esc(c.practice || '')}">${esc(cut(c.practice, 120)) || '<span class="meta">–</span>'}</td><td>${esc(qual) || '<span class="meta">–</span>'}</td></tr>`).join('') || `<tr><td colspan="8" class="meta">Keine Papers in diesem Ordner.</td></tr>`}</tbody></table></div>
+    ${miss ? '<p class="meta" style="margin:-16px 20px 20px">Leere Felder füllen sich mit dem Evidenz-Steckbrief eines Papers. Evidenzstufe und Rückzüge prüft die App automatisch.</p>' : ''}`;
+}
+function tableCSV() {
+  const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
+  const head = ['Autor', 'Jahr', 'Titel', 'Zeitschrift', 'DOI', 'Evidenzstufe', 'Design', 'n', 'Population', 'Intervention', 'Vergleich', 'Outcomes', 'Follow-up', 'Ergebnisse', 'Effektgrößen', 'Für die Praxis', 'Limitationen', 'Qualität', 'Gelesen', 'Zurückgezogen'];
+  const lines = tableRows().map(({i, c, lvl, qual}) => [authorsShort(i), i.year, i.title, i.journal, i.doi, lvl, c.design, c.n, c.population, c.intervention, c.comparison, c.outcomes, c.followup, c.results, c.effect, c.practice, c.limitations, qual, isRead(i) ? 'ja' : 'nein', isRetracted(i) ? 'ja' : ''].map(q).join(';'));
+  return '﻿' + [head.map(q).join(';')].concat(lines).join('\r\n');
+}
+async function fillCards() {
+  const todo = viewItems().filter(i => !cardOf(i)); if (!todo.length) return;
+  if (!settings.aiKey) { toast('Dafür braucht es einen Claude-Schlüssel (Einstellungen → KI & Suche).', true); return; }
+  if (!await dialog({title: todo.length + ' Steckbriefe erstellen?', text: 'Claude liest dafür jedes Paper (PDF, Volltext oder Abstract). Das dauert etwa ' + Math.ceil(todo.length * 0.5) + ' Minute(n) und kostet je Paper wenige Cent. Du kannst währenddessen weiterarbeiten.', ok: 'Erstellen'})) return;
+  let ok = 0, bad = 0;
+  for (const i of todo) { try { toast('Steckbrief ' + (ok + bad + 1) + ' von ' + todo.length + ': ' + i.title.slice(0, 50) + ' …'); await createCard(i); ok++; } catch (e) { bad++; } if (ui.table) renderList(); }
+  toast(ok + ' Steckbriefe erstellt' + (bad ? ', ' + bad + ' nicht möglich (kein PDF/Abstract)' : ''), !!bad);
+}
+
+/* ---------- Duplikate finden und zusammenführen ---------- */
+function findDups() {
+  const groups = [], gOf = new Map(), byDoi = {}, byTitle = {};
+  const join = (a, b) => { const ga = gOf.get(a), gb = gOf.get(b); if (ga && gb) { if (ga === gb) return; gb.forEach(x => { ga.push(x); gOf.set(x, ga); }); groups.splice(groups.indexOf(gb), 1); } else if (ga) { ga.push(b); gOf.set(b, ga); } else if (gb) { gb.push(a); gOf.set(a, gb); } else { const g = [a, b]; groups.push(g); gOf.set(a, g); gOf.set(b, g); } };
+  S.items.forEach(i => { const d = (i.doi || '').toLowerCase().trim(), t = norm(i.title); if (d) { if (byDoi[d]) join(byDoi[d], i); else byDoi[d] = i; } if (t.length > 20) { if (byTitle[t]) join(byTitle[t], i); else byTitle[t] = i; } });
+  return groups.map(g => g.sort((a, b) => dupScore(b) - dupScore(a)));
+}
+const dupScore = i => (hasPdf(i) ? 8 : 0) + notesOf(i).length * 2 + i.collections.length + (i.doi ? 1 : 0) + (i.abstract ? 1 : 0) - (Date.parse(i.dateAdded) || 0) / 1e14;
+let dupState = [];
+function openDups() { dupState = findDups().map(g => ({items: g, keep: g[0].key, done: ''})); renderDups(); $('#dOv').classList.add('show'); }
+function renderDups() {
+  const open = dupState.filter(g => !g.done).length;
+  $('#dBody').innerHTML = !dupState.length ? '<p>Keine Duplikate gefunden – alles sauber. 👍</p>' : `<p class="meta">${dupState.length} ${dupState.length === 1 ? 'Gruppe' : 'Gruppen'} gefunden (gleiche DOI oder gleicher Titel). Wähle jeweils den Eintrag, der bleiben soll. Ordner, Tags, PDFs und Notizen der anderen werden übernommen, die anderen landen im Zotero-Papierkorb.</p>
+    ${dupState.map((g, gi) => `<div class="dgrp${g.done ? ' done' : ''}">${g.items.map(i => `<label class="drow"><input type="radio" name="dg${gi}" data-dkeep="${gi}|${esc(i.key)}" ${g.keep === i.key ? 'checked' : ''} ${g.done ? 'disabled' : ''}><span><b>${esc(i.title)}</b><br><span class="meta">${esc([authorsShort(i), i.year, i.journal].filter(Boolean).join(' · '))} · ${hasPdf(i) ? 'mit PDF' : 'ohne PDF'} · ${notesOf(i).length} Notiz(en) · ${i.collections.length} Ordner · hinzugefügt ${esc(String(i.dateAdded).slice(0, 10))}</span></span></label>`).join('')}
+      ${g.done ? `<p class="ok-t">${esc(g.done)}</p>` : `<button class="sm" data-dmerge="${gi}">Diese zusammenführen</button>`}</div>`).join('')}`;
+  $('#dAll').style.display = open > 1 ? '' : 'none'; $('#dAll').textContent = 'Alle ' + open + ' Gruppen zusammenführen';
+}
+async function mergeGroup(g) {
+  const keep = g.items.find(i => i.key === g.keep), others = g.items.filter(i => i !== keep);
+  const colls = [...new Set([keep, ...others].flatMap(i => i.collections))], tags = [...new Set([keep, ...others].flatMap(i => i.tags))];
+  const extra = {}; if (!keep.doi) { const d = others.find(i => i.doi); if (d) extra.DOI = d.doi; } if (!keep.abstract) { const a = others.find(i => i.abstract); if (a) extra.abstractNote = a.abstract; }
+  await store().updateItem(keep, () => ({collections: colls, tags}));
+  if (Object.keys(extra).length) { await Z.patch('items', keep, extra); if (extra.DOI) keep.doi = extra.DOI; if (extra.abstractNote) keep.abstract = extra.abstractNote; }
+  for (const o of others) {
+    for (const ch of [...S.atts.filter(a => a.parent === o.key), ...S.notes.filter(n => n.parent === o.key)]) { try { await Z.patch('items', ch, {parentItem: keep.key}); } catch (e) { if (e.status !== 412) throw e; await Z.refresh('items', ch); await Z.patch('items', ch, {parentItem: keep.key}); } ch.parent = keep.key; }
+    await store().trashItem(o); if (ui.sel === o.key) ui.sel = keep.key;
+  }
+  g.done = '✓ Zusammengeführt – ' + others.length + (others.length === 1 ? ' Duplikat' : ' Duplikate') + ' im Papierkorb';
+}
+$('#dBody').addEventListener('change', e => { const v = e.target.dataset.dkeep; if (!v) return; const [gi, key] = v.split('|'); dupState[+gi].keep = key; });
+$('#dBody').addEventListener('click', e => { const b = e.target.closest('[data-dmerge]'); if (!b) return; e.stopPropagation(); const g = dupState[+b.dataset.dmerge]; run(async () => { await mergeGroup(g); renderDups(); }); });
+$('#dAll').onclick = () => run(async () => { for (const g of dupState.filter(x => !x.done)) { await mergeGroup(g); renderDups(); } toast('Alle Duplikate zusammengeführt'); });
+$('#dNo').onclick = () => { $('#dOv').classList.remove('show'); renderAll(); };
+
+/* ---------- Literaturliste: APA, Vancouver, AMA, Harvard, BibTeX, RIS (formatiert von Zotero) ---------- */
+const BIB_STYLES = [['apa', 'APA 7'], ['vancouver', 'Vancouver'], ['american-medical-association', 'AMA'], ['harvard-cite-them-right', 'Harvard'], ['bibtex', 'BibTeX (für LaTeX)'], ['ris', 'RIS (für EndNote, Citavi)']];
+let bibState = null;
+function openBib(coll) { bibState = {coll, out: '', kind: ''}; $('#bH').textContent = 'Literaturliste: ' + (coll ? (collByKey(coll) || {}).name : 'ganze Bibliothek'); $('#bScope').innerHTML = `${coll ? `<option value="coll">Nur „${esc(collByKey(coll).name)}“</option><option value="tree">„${esc(collByKey(coll).name)}“ mit Unterordnern</option>` : ''}<option value="all">Ganze Bibliothek</option>`; $('#bOut').innerHTML = ''; $('#bCopy').disabled = $('#bSave').disabled = true; $('#bOv').classList.add('show'); }
+async function makeBib() {
+  const st = $('#bStyle').value, scope = $('#bScope').value, b = bibState; if (!b) return;
+  $('#bOut').innerHTML = '<p class="meta">Zotero erstellt die Liste …</p>';
+  try {
+    let paths = scope === 'all' ? ['/items/top'] : scope === 'tree' ? [...descSet(b.coll)].map(k => '/collections/' + k + '/items/top') : ['/collections/' + b.coll + '/items/top'];
+    if (st === 'bibtex' || st === 'ris') {
+      let txt = '', seen = new Set();
+      for (const p of paths) for (let start = 0; ; start += 100) { const r = await Z.req('GET', p + '?format=' + st + '&limit=100&start=' + start, {raw: true}); const t = await r.text(); if (!t.trim()) break; if (!seen.has(t)) { txt += t + '\n'; seen.add(t); } if ((+r.headers.get('Total-Results') || 0) <= start + 100) break; }
+      b.out = txt.trim(); b.kind = st; $('#bOut').innerHTML = `<pre class="bibpre">${esc(b.out) || 'Keine Einträge.'}</pre>`;
+    } else {
+      const entries = new Map();
+      for (const p of paths) for (let start = 0; ; start += 100) { const arr = await Z.req('GET', p + '?include=bib&style=' + st + '&locale=de-DE&limit=100&start=' + start); arr.forEach(x => { if (x.bib) entries.set(x.key, x.bib); }); if (arr.length < 100) break; }
+      const list = [...entries.values()].map(h => { const d = new DOMParser().parseFromString(h, 'text/html'); const e = d.querySelector('.csl-entry'); return e ? e.innerHTML : h; }).sort((x, y) => strip(x).localeCompare(strip(y), 'de'));
+      const numbered = st === 'vancouver' || st === 'american-medical-association';
+      b.out = list.map((h, k) => `<p class="csl">${numbered ? (k + 1) + '. ' : ''}${h.replace(/^\s*\d+\.\s*/, '').replace(/<div class="csl-left-margin">[^<]*<\/div>/, '').replace(/<\/?div[^>]*>/g, '')}</p>`).join('');
+      b.kind = 'html'; $('#bOut').innerHTML = `<div class="bibhtml">${b.out || '<p class="meta">Keine Einträge.</p>'}</div>`;
+    }
+    $('#bCopy').disabled = $('#bSave').disabled = !b.out;
+  } catch (e) { $('#bOut').innerHTML = `<p class="bad-t">${esc(e.message)}</p>`; }
+}
+$('#bGo').onclick = makeBib;
+$('#bCopy').onclick = async () => { const b = bibState; if (!b || !b.out) return;
+  try { if (b.kind === 'html' && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([b.out], {type: 'text/html'}), 'text/plain': new Blob([$('#bOut').innerText], {type: 'text/plain'})})]); else await navigator.clipboard.writeText(b.kind === 'html' ? $('#bOut').innerText : b.out); toast('Kopiert – in Word mit Strg+V einfügen'); }
+  catch (e) { toast('Kopieren nicht erlaubt – bitte markieren und Strg+C', true); } };
+$('#bSave').onclick = () => { const b = bibState; if (!b || !b.out) return; const name = 'Literaturliste-' + ((collByKey(b.coll) || {}).name || 'Bibliothek').replace(/[^\wäöüÄÖÜß-]+/g, '_');
+  if (b.kind === 'html') dl(name + '.html', '<!DOCTYPE html><meta charset="utf-8"><title>Literaturliste</title><body style="font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.5">' + b.out + '</body>', 'text/html;charset=utf-8');
+  else dl(name + (b.kind === 'bibtex' ? '.bib' : '.ris'), b.out); };
+$('#bNo').onclick = () => { $('#bOv').classList.remove('show'); bibState = null; };
+
+/* ---------- Klicks der Evidenz-Werkzeuge ---------- */
+async function evClick(ds, it) {
+  if ('evcard' in ds && it) { const key = it.key; if (!settings.aiKey) { toast('Dafür braucht es einen Claude-Schlüssel (Einstellungen → KI & Suche).', true); return true; } toast('Claude erstellt den Steckbrief … etwa 30 Sekunden'); run(async () => { const c = await createCard(it); if (ui.sel === key) ui.cardOpen = true; toast('Steckbrief gespeichert' + (c.basis === 'abstract' ? ' (nur aus dem Abstract)' : '')); }); return true; }
+  if ('evqual' in ds && it) { if (!settings.aiKey) { toast('Dafür braucht es einen Claude-Schlüssel (Einstellungen → KI & Suche).', true); return true; } openQual(it); return true; }
+  if ('cardtog' in ds) { ui.cardOpen = !ui.cardOpen; renderDetail(); return true; }
+  if ('watch' in ds && ui.coll) { showWatch(ui.coll); return true; }
+  if ('watchedit' in ds && ui.coll) { openWatch(ui.coll); return true; }
+  if ('etable' in ds) { ui.table = true; ui.sel = null; renderAll(); return true; }
+  if ('tback' in ds) { ui.table = false; renderAll(); return true; }
+  if (ds.tsort) { if ((ui.tsort || 'lvl') === ds.tsort) ui.tdir = -(ui.tdir || 1); else { ui.tsort = ds.tsort; ui.tdir = 1; } renderList(); return true; }
+  if ('tcsv' in ds) { dl('Evidenztabelle-' + ((collByKey(ui.coll) || {}).name || 'Ordner').replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.csv', tableCSV(), 'text/csv;charset=utf-8'); return true; }
+  if ('tcards' in ds) { fillCards(); return true; }
+  if (ds.trow) { ui.table = false; ui.sel = ds.trow; ui.noteKey = null; ui.newNote = false; renderAll(); return true; }
+  if ('dups' in ds) { openDups(); return true; }
+  if ('bib' in ds) { openBib(ui.view === 'coll' ? ui.coll : null); return true; }
+  if ('rescan' in ds) { $('#setOv').classList.remove('show'); toast('Prüfe Evidenzstufen und Rückzüge …'); scanEvidence(true).then(() => toast('Prüfung abgeschlossen')); return true; }
+  return false;
+}
+
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('button,[data-view],[data-pick],[data-item],[data-mnode],[data-tview],[data-tsel],[data-lib],a,label');
+  const t = e.target.closest('button,[data-view],[data-pick],[data-item],[data-mnode],[data-tview],[data-tsel],[data-lib],[data-trow],a,label');
   if (!t) return;
   const ds = t.dataset;
   if (ds.tab) { ui.tab = ds.tab; renderAll(); return; }
@@ -1528,7 +1948,7 @@ document.addEventListener('click', async e => {
   if (ds.cmd) { const ed = $('#ed'); ed.focus(); if (ds.cmd === 'h3') document.execCommand('formatBlock', false, 'h3'); else document.execCommand(ds.cmd); markDirty(); return; }
   if ('tpl' in ds) { const ed = $('#ed'), before = ed.querySelectorAll('p').length; ed.insertAdjacentHTML('beforeend', NOTE_TPL); ed.focus();
     const p = ed.querySelectorAll('p')[before]; if (p) { const rg = document.createRange(); rg.setStart(p, 0); rg.collapse(true); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); } markDirty(); return; }
-  if (ds.rel && it) { const lbl = it.title.length > 70 ? it.title.slice(0, 70) + '…' : it.title; discSearch(() => ds.rel === 'related' ? S2.recommend([it.doi]).catch(err => { if (err.message === NET_ERR) throw err; return Disc.related(it.doi); }) : Disc.citedBy(it.doi), (ds.rel === 'related' ? 'Ähnliche Arbeiten zu „' : 'Arbeiten, die „') + lbl + (ds.rel === 'related' ? '“' : '“ zitieren')); return; }
+  if (ds.rel && it) { const lbl = it.title.length > 70 ? it.title.slice(0, 70) + '…' : it.title; discSearch(() => ds.rel === 'related' ? S2.recommend([it.doi]).catch(err => { if (err.message === NET_ERR) throw err; return Disc.related(it.doi); }).then(a => a.filter(r => !inLib(r)).sort((x, y) => (y.cited || 0) - (x.cited || 0))) : Disc.citedBy(it.doi), (ds.rel === 'related' ? 'Ähnliche Arbeiten zu „' : 'Arbeiten, die „') + lbl + (ds.rel === 'related' ? '“' : '“ zitieren')); return; }
   if ('recs' in ds) { const dois = S.items.filter(i => inColl(i, ui.coll) && i.doi).map(i => i.doi); if (!dois.length) { toast('Dafür brauchen die Papers im Ordner eine DOI.', true); return; }
     ui.disc.target = ui.coll; discSearch(() => S2.recommend(dois), 'Empfehlungen für „' + collByKey(ui.coll).name + '“ – auf Basis von ' + dois.length + ' Papers (Semantic Scholar)'); return; }
   if ('map' in ds) { const key = ui.coll, d = ui.disc; d.target = key; d.loading = true; d.err = ''; d.map = null; d.mapSel = null; d.results = []; d.title = 'Zitations-Karte: ' + collByKey(key).name; ui.tab = 'disc'; renderAll();
@@ -1537,11 +1957,12 @@ document.addEventListener('click', async e => {
   if (ds.pmap) { startPaperMap(ds.pmap); return; }
   if (ds.mnode) { ui.disc.mapSel = ui.disc.mapSel === ds.mnode ? null : ds.mnode; renderList(); return; }
   if ('aiov' in ds) { const key = ui.coll; run(async () => { const html = await AI.overview(key); $('#aiH').textContent = 'KI-Übersicht: ' + collByKey(key).name; $('#aiSub').textContent = 'Auf Basis von Abstracts und deinen Notizen aus ' + Math.min(30, S.items.filter(i => inColl(i, key)).length) + ' Papers'; $('#aiBody').innerHTML = html; $('#aiOv').classList.add('show'); }, () => {}); toast('Claude liest den Ordner … das dauert etwa eine halbe Minute'); return; }
+  if (await evClick(ds, it)) return;
   if ('aisum' in ds && it) { const key = it.key; flushNote(); toast('Claude liest ' + (hasPdf(it) ? 'das PDF' : 'das Abstract') + ' … das dauert etwa eine halbe Minute');
     run(async () => { const html = await AI.summarize(it); const n = await store().createNote(key, html); if (ui.sel === key) { ui.noteKey = n.key; ui.newNote = false; } toast('KI-Zusammenfassung als neue Notiz gespeichert'); }); return; }
   if ('tldr' in ds && it) { run(async () => { ui.tldr = {key: it.key, text: await S2.tldr(it.doi)}; }); return; }
   if (ds.src) { ui.disc.src = ds.src; renderList(); return; }
-  if (ds.ex) { ui.disc.q = ds.ex; const src = ui.disc.src; discSearch(() => src === 'pubmed' ? Disc.pubmed(ds.ex) : Disc.openalex(ds.ex), (src === 'pubmed' ? 'PubMed' : 'OpenAlex') + ': ' + ds.ex); return; }
+  if (ds.ex) { ui.disc.q = ds.ex; discBySrc(ds.ex); return; }
   if (ds.abs) { const r = ui.disc.results[+ds.abs]; r.showAbs = !r.showAbs; renderList(); if (r.showAbs && r.abstract == null && r.pmid) { try { r.abstract = await Disc.pubmedAbstract(r.pmid); } catch (err) { r.abstract = ''; toast(err.message, true); } renderList(); } return; }
   if (ds.add) { const r = ui.disc.results[+ds.add], tgt = ui.disc.target;
     run(async () => { const {att} = await addFound(r, tgt);
@@ -1556,13 +1977,17 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'sort') { ui.sort = e.target.value; renderList(); }
+  if (e.target.id === 'lvlF') { ui.lvl = e.target.value; renderList(); }
   if (e.target.id === 'dtarget') ui.disc.target = e.target.value || null;
   if (e.target.id === 'addColl' && e.target.value) { const it = S.items.find(x => x.key === ui.sel), k = e.target.value; run(() => store().updateItem(it, x => ({collections: [...new Set([...x.collections, k])]}))); }
   if (e.target.dataset.pdfin && e.target.files[0]) upload(e.target.dataset.pdfin, e.target.files[0]);
   if (e.target.dataset.askpdf && e.target.files[0]) { const key = e.target.dataset.askpdf, f = e.target.files[0];
     f.arrayBuffer().then(buf => { if (buf.byteLength > 30e6) { toast('Das PDF ist größer als 30 MB.', true); return; } ui.b64['local:' + key] = b64(buf); const c = ui.chats[key]; if (c) { c.basis = 'pdf'; c.reason = ''; } toast('PDF für die Fragen übernommen – es wird nicht hochgeladen'); renderDetail(); }); }
 });
-document.addEventListener('submit', e => { if (e.target.id === 'dform') { e.preventDefault(); const q = ($('#dq').value || '').trim(); if (!q) return; ui.disc.q = q; const src = ui.disc.src; discSearch(() => src === 'pubmed' ? Disc.pubmed(q) : Disc.openalex(q), (src === 'pubmed' ? 'PubMed' : 'OpenAlex') + ': ' + q); } });
+document.addEventListener('submit', e => { if (e.target.id === 'dform') { e.preventDefault(); const q = ($('#dq').value || '').trim(); if (!q) return; ui.disc.q = q; discBySrc(q); } });
+const GUIDE_FILTER = ' AND (guideline[pt] OR practice guideline[pt] OR consensus development conference[pt] OR "Cochrane Database Syst Rev"[ta])';
+async function guideSearch(q) { const r = await Disc.pubmed('(' + q + ')' + GUIDE_FILTER); r.forEach(x => { const lv = levelFromPT(x.pt); x.addTags = [LVL_PRE + (/cochrane/i.test(x.journal) ? 'SR/MA' : lv)].concat(/cochrane/i.test(x.journal) ? ['📘 Cochrane'] : lv === 'Leitlinie' ? ['📘 Leitlinie'] : []); x.why = /cochrane/i.test(x.journal) ? 'Cochrane-Review' : lv === 'Leitlinie' ? 'Leitlinie' : ''; }); return r; }
+function discBySrc(q) { const src = ui.disc.src; discSearch(() => src === 'pubmed' ? Disc.pubmed(q) : src === 'guide' ? guideSearch(q) : Disc.openalex(q), ({pubmed: 'PubMed', openalex: 'OpenAlex', guide: 'Leitlinien & Cochrane'})[src] + ': ' + q); }
 document.addEventListener('submit', e => { const af = e.target.dataset && e.target.dataset.askform; if (!af) return; e.preventDefault(); askPaper(af, (e.target.q.value || '').trim()); });
 document.addEventListener('submit', e => { const lf = e.target.dataset && e.target.dataset.linkform; if (!lf) return; e.preventDefault();
   const u = (e.target.u.value || '').trim(), it = S.items.find(x => x.key === lf); if (!/^https?:\/\//i.test(u) || !it) { toast('Bitte einen vollständigen Link einfügen (beginnt mit https://).', true); return; }
@@ -1840,7 +2265,7 @@ $('#sLogout').onclick = async () => {
   Object.assign(settings, {apiKey: '', userID: '', username: '', groups: [], lib: 'user', libName: ''}); saveSettings();
   $('#setOv').classList.remove('show'); ui.sel = null; await boot();
 };
-const SET_KEYS = ['mode', 'apiKey', 'userID', 'username', 'lib', 'libName', 'groups', 'email', 'myName', 'oaKey', 'aiKey', 'aiModel', 'tagRead', 'tagReq', 'remindDays'];
+const SET_KEYS = ['mode', 'apiKey', 'userID', 'username', 'lib', 'libName', 'groups', 'watches', 'email', 'myName', 'oaKey', 'aiKey', 'aiModel', 'tagRead', 'tagReq', 'remindDays'];
 $('#sExp').onclick = async () => {
   const code = 'PL1:' + btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign(Object.fromEntries(SET_KEYS.map(k => [k, settings[k]])), {_name: curProf().name})))));
   try { await navigator.clipboard.writeText(code); toast('Code kopiert – auf dem anderen Gerät unter „Code einfügen“ einsetzen'); }
@@ -2027,7 +2452,7 @@ async function boot() {
     if (!isConn(settings) || (first && !boot.fromLogin && PROF.list.filter(p => isConn(p.s)).length > 1)) { S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll(); showLogin(); bootDone(); return; }
     S.collections = []; S.items = []; S.atts = []; S.notes = []; renderAll();
     Object.keys(libCache).forEach(k => delete libCache[k]); T.lists = {}; T.err = {};
-    await run(async () => { await Z.load(); Z.refreshGroups().then(ch => { if (ch) { saveSettings(); renderAll(); } }).catch(() => {}).finally(() => loadTodos());
+    await run(async () => { await Z.load(); setTimeout(() => { scanEvidence(); checkWatches(); }, 2500); Z.refreshGroups().then(ch => { if (ch) { saveSettings(); renderAll(); } }).catch(() => {}).finally(() => loadTodos());
       if (!S.collections.some(c => ui.open[c.key])) { S.collections.filter(c => !c.parent).forEach(c => ui.open[c.key] = true); LS.set('open', ui.open); }
       if (!S.collections.length) toast('Deine Bibliothek hat noch keine Ordner – in den Einstellungen kannst du die Startstruktur anlegen.'); });
     if (pickLib) { openSettings(); toast('Wähle unter „Bibliothek“, ob dieses Profil deine eigene oder eine Gruppen-Bibliothek nutzt.'); }
@@ -2036,7 +2461,7 @@ async function boot() {
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-12-06.7';
+const APP_VERSION = '2026-12-06.8';
 let lastCheck = 0;
 if (/[?&](v|r)=/.test(location.search)) history.replaceState(null, '', APP_URL + location.hash);
 function checkUpdate() {
