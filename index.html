@@ -173,8 +173,11 @@ details.man{margin:8px 0;font-size:13.5px}details.man summary{cursor:pointer;col
 .cite{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}
 .cite:first-of-type{border-top:0}
 .cite .raw{font-size:13px;color:var(--muted);font-style:italic}
-.cite label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer}
-.cite label input{margin-top:3px}
+.crow{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.crow .grow{flex:1;min-width:0}
+.cite.off .crow b{color:var(--muted);text-decoration:line-through}
+.ctog{flex:none;min-height:38px;padding:6px 12px;font-size:13.5px;white-space:nowrap}
+@media(max-width:560px){.crow{flex-wrap:wrap}.ctog{width:100%}}
 .cite select{font-size:13.5px}
 .conf{font-size:11.5px;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .conf.hi{background:light-dark(#e3f1e8,#1f3a2a);color:var(--ok)}.conf.mid{background:light-dark(#fbf0dc,#3a3020);color:light-dark(#8a5a00,#e0b060)}.conf.lo{background:light-dark(#fbe5e3,#3a2220);color:var(--bad)}
@@ -1613,13 +1616,13 @@ function renderCites() {
   const n = citeState.filter(x => x.on).length;
   res.innerHTML = `<div class="box"><p><b>${citeState.length} ${citeState.length === 1 ? 'Zitat' : 'Zitate'} erkannt</b> – bitte die Treffer kurz prüfen. Gespeichert wird als „ungelesen“.</p>${citeState.map((x, i) => {
     const cur = x.cands[x.pick], dup = cur && inLib(cur.r), cf = cur ? confOf(cur.sc) : null;
-    return `<div class="cite"><p class="raw">„${esc(x.c.raw || x.c.title || '')}“</p>${x.loading ? '<p class="meta">Suche läuft …</p>' : !x.cands.length ? `<p class="bad-t">Nicht gefunden. <a href="https://scholar.google.com/scholar?q=${encodeURIComponent([x.c.raw, x.c.topic].filter(Boolean).join(' '))}" target="_blank" rel="noopener">In Google Scholar suchen</a></p>` : `
-      <label><input type="checkbox" data-cion="${i}" ${x.on ? 'checked' : ''} ${dup ? 'disabled' : ''}><span><b>${esc(cur.r.title)}</b><br><span class="meta">${esc([((cur.r.creators || [])[0] || {}).lastName || ((cur.r.creators || [])[0] || {}).name || '', cur.r.year, cur.r.journal].filter(Boolean).join(' · '))}</span></span><span class="conf ${cf[0]}">${cf[1]}</span></label>
+    return `<div class="cite${x.on || dup ? '' : ' off'}"><p class="raw">„${esc(x.c.raw || x.c.title || '')}“</p>${x.loading ? '<p class="meta">Suche läuft …</p>' : !x.cands.length ? `<p class="bad-t">Nicht gefunden. <a href="https://scholar.google.com/scholar?q=${encodeURIComponent([x.c.raw, x.c.topic].filter(Boolean).join(' '))}" target="_blank" rel="noopener">In Google Scholar suchen</a></p>` : `
+      <div class="crow"><div class="grow"><b>${esc(cur.r.title)}</b> <span class="conf ${cf[0]}">${cf[1]}</span><br><span class="meta">${esc([((cur.r.creators || [])[0] || {}).lastName || ((cur.r.creators || [])[0] || {}).name || '', cur.r.year, cur.r.journal].filter(Boolean).join(' · '))}</span></div>${dup || x.done ? '' : `<button type="button" class="ctog${x.on ? ' primary' : ''}" data-cion="${i}" aria-pressed="${x.on}" title="${x.on ? 'Antippen, um diese Studie wegzulassen' : 'Antippen, um diese Studie doch hinzuzufügen'}">${x.on ? '✓ Wird hinzugefügt' : '✕ Weggelassen'}</button>`}</div>
       ${dup && !x.done ? '<p class="meta">✓ Schon in deiner Bibliothek</p>' : ''}${x.done ? `<p class="${x.done.ok ? 'ok-t' : 'bad-t'}">${esc(x.done.msg)}</p>` : ''}
-      ${x.cands.length > 1 ? `<select data-cipick="${i}" aria-label="Anderen Treffer wählen">${x.cands.map((c, k) => `<option value="${k}" ${k === x.pick ? 'selected' : ''}>${esc(((c.r.creators || [])[0] || {}).lastName || '')} ${esc(c.r.year)} – ${esc(c.r.title.slice(0, 90))}</option>`).join('')}</select>` : ''}`}</div>`; }).join('')}
+      ${x.done ? '' : `<select data-cipick="${i}" aria-label="Anderen Treffer wählen oder keinen">${x.cands.map((c, k) => `<option value="${k}" ${k === x.pick && !x.none ? 'selected' : ''}>${esc(((c.r.creators || [])[0] || {}).lastName || '')} ${esc(c.r.year)} – ${esc(c.r.title.slice(0, 90))}</option>`).join('')}<option value="-1" ${x.none ? 'selected' : ''}>✕ Keiner davon – nicht hinzufügen</option></select>`}`}</div>`; }).join('')}
     <div class="btns" style="justify-content:flex-start;margin-top:10px"><button class="primary" id="citeAdd" ${n ? '' : 'disabled'}>${n} ${n === 1 ? 'Studie' : 'Studien'} hinzufügen</button></div></div>`;
-  res.querySelectorAll('[data-cion]').forEach(b => b.onchange = () => { citeState[+b.dataset.cion].on = b.checked; renderCites(); });
-  res.querySelectorAll('[data-cipick]').forEach(b => b.onchange = () => { const x = citeState[+b.dataset.cipick]; x.pick = +b.value; x.on = !inLib(x.cands[x.pick].r); renderCites(); });
+  res.querySelectorAll('[data-cion]').forEach(b => b.onclick = e => { e.stopPropagation(); const x = citeState[+b.dataset.cion]; x.on = !x.on; if (x.on) x.none = false; renderCites(); });
+  res.querySelectorAll('[data-cipick]').forEach(b => b.onchange = () => { const x = citeState[+b.dataset.cipick]; if (+b.value < 0) { x.on = false; x.none = true; } else { x.none = false; x.pick = +b.value; x.on = !inLib(x.cands[x.pick].r); } renderCites(); });
   const go = $('#citeAdd'); if (go) go.onclick = addCites;
 }
 async function citesFrom(src) {
@@ -1959,7 +1962,7 @@ async function boot() {
 }
 window.addEventListener('beforeunload', flushNote);
 /* ---------- Automatische Aktualisierung: lädt neue Versionen von GitHub in jedem Browser ---------- */
-const APP_VERSION = '2026-12-06.2';
+const APP_VERSION = '2026-12-06.3';
 let lastCheck = 0;
 function checkUpdate() {
   if (!/^https?:/.test(location.protocol) || location.hash === '#import' || Date.now() - lastCheck < 120000) return;
